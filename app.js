@@ -1,0 +1,194 @@
+/* The screens. The words are in content.js and the rules are in engine.js. */
+{
+const $ = s => document.querySelector(s), app = $('#app'), top_ = $('#top');
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const has = name => ART.includes(name);
+/* the single-file copy carries its pictures inside it, in PICS */
+const src = name => (window.PICS && PICS[name]) || `art/${name}.webp`;
+const pic = (name, w, h, alt = '') => `<img src="${src(name)}" width="${w}" height="${h}" alt="${alt}">`;
+
+/* ---------- saved game: just the seed and the list of choices, played back on load ---------- */
+const KEY = 'larkwell-goose-2';
+let phase = 'title', g = null, picks = [], last = null;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state())); } catch {} };
+const state = () => ({ phase, code: g ? g.code : '', seed: g ? g.seed : 0, picks });
+function load(s) {
+  try {
+    if (!s || !s.phase || s.phase === 'title') return;
+    const game = newGame(s.code); game.seed = s.seed; game.luck = dice(s.seed ^ 77)();
+    let out = null;
+    for (const id of s.picks) { current(game); out = choose(game, id); }
+    g = game; picks = s.picks.slice(); last = out; phase = s.phase;
+  } catch { phase = 'title'; g = null; picks = []; }
+}
+
+/* ---------- placeholder drawings, used until the art library supplies a picture ---------- */
+const LOOK = { margaux: ['#f0c8a8', '#b9b3ad', '#c44a1a', 1], meilin: ['#eec39a', '#24313d', '#24313d', 1], chidinma: ['#7a4a30', '#2b1d18', '#edb548', 2], farah: ['#c98d5e', '#2e7d78', '#2e7d78', 3], ines: ['#d9a077', '#8b8782', '#5d7f95', 1], arjun: ['#a86f45', '#1f1b1a', '#7a9a6a', 0], linh: ['#e6b88c', '#2a211e', '#e8622a', 1], darnell: ['#6b4129', '#1d1613', '#51606b', 0], mateo: ['#c98f63', '#3a2419', '#bfdde0', 0], efua: ['#5d3823', '#e8622a', '#e8622a', 3], rick: ['#f2cdb2', '#d8a94f', '#8a7a5a', 0], weiming: ['#ecc198', '#4a4a4a', '#24313d', 0] };
+function face(id, mood) {
+  if (mood && has('person-' + id + '-' + mood)) return pic('person-' + id + '-' + mood, 240, 240);
+  if (has('person-' + id)) return pic('person-' + id, 240, 240);
+  const [skin, hair, top, style] = LOOK[id];
+  const back = style === 3 ? `<path d="M58 118c0-56 28-82 62-82s62 26 62 82c0 40 8 66 14 84H44c6-18 14-44 14-84z" fill="${hair}"/>` : style === 2 ? `<circle cx="120" cy="86" r="66" fill="${hair}"/>` : style === 1 ? `<path d="M62 100c0-42 26-62 58-62s58 20 58 62v66H62z" fill="${hair}"/>` : '';
+  const front = style === 3 ? `<path d="M74 104c4-40 24-54 46-54s42 14 46 54c-14-22-28-28-46-28s-32 6-46 28z" fill="${hair}"/>` : `<path d="M74 104c0-40 20-58 46-58s46 18 46 58c-10-20-22-28-38-26-22 2-40 4-54 26z" fill="${hair}"/>`;
+  return `<svg viewBox="0 0 240 240" aria-hidden="true">${back}<path d="M30 240c4-46 40-64 90-64s86 18 90 64z" fill="${top}"/><rect x="102" y="140" width="36" height="48" rx="16" fill="${skin}"/><ellipse cx="120" cy="112" rx="44" ry="52" fill="${skin}"/>${front}<circle cx="103" cy="114" r="5" fill="#24313d"/><circle cx="137" cy="114" r="5" fill="#24313d"/><path d="M106 137q14 11 28 0" fill="none" stroke="#24313d" stroke-width="4" stroke-linecap="round"/></svg>`;
+}
+const gooseBody = (front, p = {}) => {
+  const shade = p.color === 'embrace' ? '#ead9b4' : '#fbf1dc';
+  return `<path d="M92 430l-34 40h34l12-10 10 10h22l-10-46zM208 430l34 40h-34l-12-10-10 10h-22l10-46z" fill="#c44a1a"/><rect x="40" y="16" width="220" height="424" rx="46" fill="#dcc393"/><rect x="40" y="16" width="212" height="418" rx="44" fill="${shade}"/>` + (front
+    ? `<rect x="58" y="36" width="176" height="378" rx="30" fill="#24313d"/><path d="M58 330q50-34 92-8t84-10v72a30 30 0 0 1-30 30H88a30 30 0 0 1-30-30z" fill="#2e7d78"/><path d="M150 300c-46 0-62-28-62-46 12 8 26 8 36 2 8-40-10-60-10-86 0-24 16-38 34-38 20 0 32 14 32 30l26 10-26 8c0 30 26 50 26 80 0 26-24 40-56 40z" fill="#fffdf7"/><path d="M180 160l28 11-28 9z" fill="#e8622a"/><circle cx="160" cy="156" r="5" fill="#24313d"/>`
+    : `<circle cx="96" cy="78" r="26" fill="#24313d"/><circle cx="96" cy="78" r="12" fill="#5d7f95"/><circle cx="156" cy="78" r="17" fill="#24313d"/>${p.color === 'embrace' ? '<path d="M40 240q100-40 212 10v138a46 46 0 0 1-44 46H84a44 44 0 0 1-44-44z" fill="#d9c08f" opacity=".6"/>' : ''}${p.build === 'screwed' ? [[66, 130], [226, 60], [66, 404], [226, 404]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="#9aa3a8"/><path d="M${x - 5} ${y}h10" stroke="#24313d" stroke-width="3"/>`).join('') : ''}${p.build === 'pulltab' ? '<path d="M126 434h40v26q-20 12-40 0z" fill="#e8622a"/>' : ''}<path d="M146 300c-30 0-42-18-42-30 8 5 17 5 24 1 5-26-7-40-7-57 0-16 11-25 23-25 13 0 21 9 21 20l17 6-17 6c0 20 17 33 17 53 0 17-16 26-36 26z" fill="#e8622a"/>`);
+};
+const goose = (front, p) => has(front ? 'goose-front' : 'goose-' + (p.build || 'sealed')) ? pic(front ? 'goose-front' : 'goose-' + (p.build || 'sealed'), 300, 480, 'The Goose, a cream and orange phone') : `<svg viewBox="0 0 300 480" role="img" aria-label="The Goose, a cream and orange phone">${gooseBody(front, p)}</svg>`;
+const HILL = [['#bfdde0', '#8fb8a8', '#5f988b'], ['#f3cfa6', '#e0a06a', '#c9774a'], ['#d5dfc4', '#a5b98a', '#7a9668'], ['#e9d3dc', '#c79fae', '#a17786'], ['#b8d4e3', '#6fa3bd', '#467f9c']];
+function scene(name, n, p) {
+  if (has(name)) return name === 'scene-title' ? pic(name, 960, 400, SCENE_TEXT[name]) : `<button class="zoom" type="button" data-pic="${name}" aria-label="See this picture larger">${pic(name, 960, 400)}<span><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M8.5 3a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM13 13l5 5M8.5 6v5M6 8.5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span></button>`;
+  const art = 'goose-' + ((p && p.build) || 'front'), drawn = p !== null && has(art);
+  if (drawn) return `<img class="on" src="${src(art)}" width="300" height="480" alt="Your Goose">`;
+  const [sky, far, near] = n < 0 ? ['#edb548', '#e08e3a', '#c96a2a'] : HILL[n % 5];
+  return `<svg viewBox="0 0 960 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="960" height="400" fill="${sky}"/><circle cx="${250 + (n + 1) * 42}" cy="96" r="46" fill="#fffdf7" opacity=".75"/><path d="M0 270q160-90 330-30t340-26 290 24v162H0z" fill="${far}"/><path d="M0 330q220-70 470-20t490-20v110H0z" fill="${near}"/>${p === null || drawn ? '' : `<g transform="translate(405 60) scale(.62)">${gooseBody(n === 9, p)}</g>`}</svg>${drawn ? `<img class="on" src="${src(art)}" width="300" height="480" alt="">` : ''}`;
+}
+const rival = id => has('rival-' + id) ? pic('rival-' + id, 160, 240) : `<svg viewBox="0 0 160 240" aria-hidden="true">${{ pomme: '<rect x="30" y="20" width="100" height="210" rx="22" fill="#d9dcdf"/><rect x="38" y="28" width="84" height="194" rx="15" fill="#fffdf7"/>', tristella: '<rect x="14" y="8" width="66" height="222" rx="8" fill="#3c3560"/><rect x="80" y="8" width="66" height="222" rx="8" fill="#574d88"/><path d="M80 8v222" stroke="#24313d" stroke-width="3"/>', millet: '<rect x="34" y="28" width="92" height="202" rx="14" fill="#9c6f2c"/><rect x="40" y="36" width="80" height="186" rx="9" fill="#f1cf7c"/>' }[id]}</svg>`;
+
+/* ---------- small pieces ---------- */
+const arrow = up => `<svg viewBox="0 0 14 14" aria-hidden="true"><path d="${up ? 'M7 1l6 8H9v4H5V9H1z' : 'M7 13L1 5h4V1h4v4h4z'}" fill="currentColor"/></svg>`;
+const DIAL = [['f', 'Features'], ['l', 'Looks'], ['w', 'Speed', 'Schedule'], ['c', 'Cost'], ['e', 'Emissions'], ['t', 'Waste'], ['p', 'People']];
+function dialList(now, before, changes) {
+  const a = dials(now), b = before && dials(before);
+  return `<ul class="dials">${DIAL.map(([k, name, key]) => {
+    const c = changes && changes.find(x => x[0] === (key || name));
+    return `<li><b>${name}</b><span class="track" aria-hidden="true">${c ? `<i class="was" style="left:${b[k]}%"></i>` : ''}<i data-to="${a[k]}" style="left:${c ? b[k] : a[k]}%"></i></span>${c ? `<span class="move ${c[2] ? 'up' : 'down'}">${arrow(/better|gained|more|higher/.test(c[1]) && !/worse/.test(c[1]))}${c[1]}</span>` : `<span class="move flat">${k === 'c' ? '$' + Math.round(now.cost) : changes ? 'no change' : ''}</span>`}</li>`; }).join('')}</ul><div class="ends" aria-hidden="true"><span></span><span><span>Worse</span><span>Better</span></span><span></span></div>`;
+}
+function quoteList(list, id, mood) {
+  const rows = list.map(([who, line, how]) => {
+    if (how === 'boss') { const b = boss(g); if (b !== who) { line = (BOSS_LINES[id] || {})[b]; who = b; } if (!line) return ''; }
+    if (how === 'glue' && !sealed(g)) line = 'Ten minutes each. I’ll bring biscuits.';
+    const c = CAST[who];
+    return `<li><span class="face">${face(who, mood)}</span><div><b>${c.name}</b> <small>${c.role}</small>${how && !['boss', 'glue'].includes(how) ? `<em style="display:block">${how}</em>` : `<q>${line}</q>`}</div></li>`; }).filter(Boolean);
+  return `<ul class="quotes ${rows.length > 2 ? 'three' : rows.length > 1 ? 'two-up' : ''}">${rows.join('')}</ul>`;
+}
+function bar(d) {
+  top_.hidden = false;
+  top_.innerHTML = `<div><span class="where">${d.no ? `Decision ${d.no} of 10` : 'Surprise'}</span><span class="tuner" aria-hidden="true"><i style="left:${d.from}%"></i></span><button class="small quiet" id="again" type="button">Start over</button></div>`;
+  requestAnimationFrame(() => requestAnimationFrame(() => { const i = $('.tuner i'); if (i) i.style.left = d.at + '%'; }));
+  $('#again').onclick = askRestart;
+}
+function askRestart() {
+  let d = $('#restart');
+  if (!d) { d = document.createElement('dialog'); d.id = 'restart'; d.innerHTML = '<h2>Start over?</h2><p style="margin-top:8px">This run will be lost.</p><div class="row"><button id="yes" type="button">Start over</button><button id="no" class="quiet" type="button">Keep playing</button></div>'; document.body.append(d); $('#yes').onclick = () => { d.close(); restart(); }; $('#no').onclick = () => d.close(); }
+  d.showModal();
+}
+function restart() { phase = 'title'; g = null; picks = []; last = null; needle = 0; go(); }
+let needle = 0;
+
+/* ---------- screens ---------- */
+function title() {
+  top_.hidden = true;
+  app.innerHTML = `<div class="title"><div class="poster">${scene('scene-title', 0, null)}<button class="honk ${has('scene-title') ? 'over' : ''}" type="button" aria-label="Honk">${has('scene-title') ? '' : goose(true, {})}</button></div>
+  <section class="start"><div><h1 tabindex="-1">The Goose</h1><p class="lede">Your CEO just promised the world a green phone. You have to make it. Everyone has an opinion.</p>
+  <form id="f"><label for="code">Class code, if you have one<input id="code" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button>Start</button></form>
+  <small>Takes about 20 minutes. A class code can be any word. Everyone who types the same one gets the same three surprises.</small></div></section></div>`;
+  $('#f').onsubmit = e => { e.preventDefault(); g = newGame($('#code').value); picks = []; phase = 'meet'; go(); };
+  const h = $('.honk'); if (h) h.onclick = () => { honk(); const i = $('.poster>img') || h; i.classList.remove('on'); void i.offsetWidth; i.classList.add('on'); };
+}
+function honk() {
+  try { const A = window.AudioContext || window.webkitAudioContext, c = honk.c = honk.c || new A(), t = c.currentTime, v = c.createGain(), f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 2; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.35, t + .03); v.gain.setValueAtTime(.35, t + .2); v.gain.linearRampToValueAtTime(0, t + .34);
+    for (const m of [1, 1.51]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(290 * m, t); o.frequency.linearRampToValueAtTime(370 * m, t + .08); o.frequency.linearRampToValueAtTime(250 * m, t + .34); o.connect(f); o.start(t); o.stop(t + .36); } f.connect(v); v.connect(c.destination); } catch {}
+}
+function meet() {
+  top_.hidden = true;
+  app.innerHTML = `<div class="wide"><h1 tabindex="-1">Welcome to Larkwell, Product Manager</h1>
+  <p style="max-width:64ch">Larkwell has made radios and alarm clocks for 75 years. Last night our CEO, Margaux, went off script on stage and promised “our greenest product ever, in shops by the holidays!” Four million people have watched the clip.</p>
+  <p style="max-width:64ch">She meant the Goose, our first phone. It honks when the battery is low, and nobody can turn that off. It’s your job to get it made for under $210 so it can sell for $399, on a crowded shelf.</p>
+  <p style="max-width:64ch">One more thing. Since 1988, everything we make has charged with our own cable, called Gaggle wire. The plug is shaped like a webbed foot, and it fits nothing else. People have feelings about it.</p>
+  <ul class="shelf">${[[goose(true, {}), 'The Goose', '$399', 'Honks'], [rival('pomme'), 'Pomme 19', '$999', '“Finally. Rounder.”'], [rival('tristella'), 'Tristella Nebula', '$849', 'Has everything. Twice.'], [rival('millet'), 'Millet 15 Lite', '$249', '“Same phone. Less money.”']].map(([p, n, c, l]) => `<li>${p}<b>${n}</b><span class="num">${c}</span><span>${l}</span></li>`).join('')}</ul>
+  <div class="two"><div class="panel"><h2>Seven dials, no score</h2><p>You’ll make ten decisions. After each one, these move. Every choice helps something and hurts something, and some effects only show up later.</p>${dialList(measures(g))}</div>
+  <div class="panel"><h2>What’s ahead</h2><p>Your colleagues will argue. Each of them is right about something. Three surprises will interrupt you. At the end, ten shoppers decide what to buy.</p>${quoteList([['margaux', 'I’ve already said it on stage.']])}</div></div>
+  <div class="go"><button id="next" type="button">Open the first folder</button></div></div>`;
+  $('#next').onclick = () => { phase = 'play'; go(); };
+}
+const at = s => { const n = s.kind === 'event' ? [3, 6, 8][s.slot - 1] + .5 : s.d.no; return (n - 1) / 9 * 100; };
+function play() {
+  const s = current(g);
+  if (!s) { phase = 'results'; save(); return results(); }
+  const ev = s.kind === 'event', x = ev ? s.e : s.d, hard = ev && x.hard(g), pos = at(s);
+  bar({ no: ev ? 0 : x.no, from: needle, at: pos }); needle = pos;
+  const note = !ev && x.note && x.note(g), n = x.options.length;
+  app.innerHTML = `<div class="play ${ev ? 'event' : ''}"><div class="side"><div class="stage">${scene(ev ? 'scene-event' : x.scene, ev ? -1 : x.no - 1, g.pick)}</div><div class="panel dials-box"><h3>Your Goose so far</h3>${dialList(measures(g))}</div></div>
+  <div class="ask">${ev ? `<span class="flash">Surprise ${s.slot} of 3</span>` : ''}<h1 tabindex="-1">${val(x.title, g)}</h1><p>${val(x.text, g)}</p>${ev ? `<p class="note">${val(hard ? x.hardText : x.softText, g)}</p>` : note ? `<p class="note">${note}</p>` : ''}
+  ${quoteList(x.quotes, x.id)}
+  <form id="f" class="options ${x.stickers ? 'stickers' : n === 3 ? 'trio' : 'even'}"><fieldset><legend>${ev ? 'How do you respond?' : x.stickers ? 'Pick one sticker' : 'What’s your call?'}</legend>${x.options.map(o => `<label class="opt"><input type="radio" name="o" id="o-${o.id}" value="${o.id}"><strong>${o.name}</strong>${o.plain ? ` <span class="plain" style="display:block">${o.plain}</span>` : ''}${o.up ? `<ul><li>${val(o.up, g)}</li><li class="down">${val(o.down, g)}</li></ul>` : ''}</label>`).join('')}</fieldset>
+  <div class="go"><button id="lock" type="button">See the choices</button></div></form></div></div>`;
+  const lock = $('#lock'), box = $('fieldset');
+  const seen = new IntersectionObserver(es => { if ($('input[name=o]:checked')) return; const v = es[es.length - 1].isIntersecting; lock.disabled = v; lock.textContent = v ? 'Choose one' : 'See the choices'; }, { rootMargin: '0px 0px -130px 0px' });
+  seen.observe(box);
+  lock.onclick = () => { if (lock.type === 'button') box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
+  $('#f').onchange = () => { seen.disconnect(); lock.type = 'submit'; const o = x.options.find(o => o.id === $('input[name=o]:checked').value); $('#lock').disabled = false; $('#lock').textContent = 'Go with: ' + o.name; };
+  $('#f').onsubmit = e => { e.preventDefault(); const r = $('input[name=o]:checked'); if (!r) return; last = choose(g, r.value); picks.push(r.value); phase = 'outcome'; go(); };
+}
+function outcome() {
+  const ahead = ORDER.slice(g.step).find(s => s.d && s.d.scene !== (ORDER[g.step - 1].d || {}).scene); // fetch the next picture early, for slow wifi
+  if (ahead && has(ahead.d.scene)) new Image().src = src(ahead.d.scene);
+  const done = ORDER[g.step - 1], ev = done.kind === 'event', x = ev ? null : done.d;
+  const pos = at(ev ? done : { kind: 'decision', d: x });
+  bar({ no: ev ? 0 : x.no, from: pos, at: pos }); needle = pos;
+  const next = current(g), nothing = !last.changes.length;
+  const moves = dialList(last.now, last.before, last.changes);
+  app.innerHTML = `<div class="play outcome ${ev ? 'event' : ''}"><div class="side"><div class="stage">${scene(ev ? 'scene-event' : x.id === 'build' ? 'your-goose' : x.scene, ev ? -1 : x.no - 1, g.pick)}</div>${nothing ? '' : `<div class="panel dials-box"><h3>What moved</h3>${moves}</div>`}</div>
+  <div class="ask"><h1 tabindex="-1">${last.name}</h1><p class="after">${last.after}</p>${last.say ? quoteList([last.say], '', MOOD[last.id]) : ''}${nothing ? '' : `<div class="panel moves"><h2>What moved</h2>${moves}</div>`}
+  <div class="go"><button id="next" type="button">${!next ? 'Put the Goose on sale' : 'Next'}</button></div></div></div>`;
+  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('[data-to]').forEach(i => i.style.left = i.dataset.to + '%')));
+  $('#next').onclick = () => { phase = current(g) ? 'play' : 'results'; go(); };
+}
+let R = null;
+function results() {
+  top_.hidden = true;
+  if (!g.v) R = finish(g);
+  const m = R.m, p = g.pick, late = m.w < 0, tot = m.making + m.moving + m.using, pc = n => Math.round(n / tot * 100), silent = p.loud === 'silent';
+  const wanted = R.shoppers.filter(s => s.took === 'none').length;
+  const parts = [['Making it', m.making, '#f58220'], ['Charging it', m.using, '#ffcb2e'], ['Moving it', m.moving, '#2f8dcb']];
+  const talk = [
+    R.verdict.key === 'proven' ? 'Your claim held up. What would a shopper need to see on the box to believe it?' : `Your sticker was judged “${VERDICT[R.verdict.key].toLowerCase()}”. Find a green claim on something in the room. Which verdict would you give it, and what would you ask the company?`,
+    'Some shoppers would rather keep the phone they already have. Is that a failure for Larkwell, or the greenest result of all?',
+    m.p < 5 ? 'The people who built your phone came off badly. Who should fix that: the factory, Larkwell, the government or the customer?' : 'Compare with someone who chose a different factory. Who ended up paying for the difference?',
+    p.cable === 'gaggle' ? 'You kept a cable that only fits Larkwell. What do you own that only works with one brand? Who does that help?' : 'You gave up Larkwell’s own cable, so millions of old ones are now waste. When is it worth throwing things away to switch to something better?',
+    'Which one choice would you change, and who would be unhappy about it?'];
+  app.innerHTML = `<div class="wide" style="padding-bottom:40px"><h1 tabindex="-1">The Goose is on sale${late ? `, ${R.rows[2].word}` : ', in time for the holidays'}. ${R.sold} of 10 shoppers bought one.</h1>
+  <p style="max-width:64ch">It cost $${Math.round(m.cost)} to make and sells for $${m.price}. ${m.price > 399 ? 'Going over budget pushed the price up.' : ''} ${wanted ? `${wanted} more wanted one, but Fernlight couldn’t build enough.` : ''} There’s no total score, because Larkwell can’t agree on what winning means.</p>
+  ${has('scene-results') ? `<div class="stage finale">${scene('scene-results', 0, null)}</div>` : ''}
+  <ul class="buyers">${R.shoppers.map(s => `<li class="${s.took}"><span class="took">${s.took === 'goose' ? 'The Goose' : s.took === 'none' ? 'Went home with nothing' : RIVAL[s.took]}</span><span>“${s.why}”</span><small>${s.name}, who wanted: ${s.want[0].toLowerCase() + s.want.slice(1)}</small></li>`).join('')}</ul>
+  <section class="verdict ${silent ? 'off' : ''}"><div class="box">${has('box-goose') ? pic('box-goose', 320, 480) : ''}<span class="sticker">${claimName(g)}</span></div><div class="said"><h2>${silent ? 'You took the sticker off. It would have been: ' + VERDICT[R.verdict.key].toLowerCase() : VERDICT[R.verdict.key]}</h2><p style="max-width:60ch">${R.verdict.why}</p>${p.loud === 'shout' && R.verdict.key !== 'proven' ? '<p style="max-width:60ch">You shouted it with no detail, so people had to find that out for themselves.</p>' : p.loud === 'explain' && R.verdict.key !== 'false' ? '<p style="max-width:60ch">You showed the numbers, including the bad ones. That earned you some trust.</p>' : ''}</div></section>
+  ${quoteList(R.cast).replace('three', 'two-up')}
+  <section><h2>The Goose’s full record</h2><ul class="record" style="margin-top:12px">${R.rows.map(r => `<li><h3>${r.name}</h3><span class="num">${r.word}</span><span class="track" aria-hidden="true"><i style="left:${r.at}%"></i></span><div class="why">${r.why.map(w => `<span class="${w.good ? '' : 'bad'}">${w.why}</span>`).join('')}</div></li>`).join('')}</ul></section>
+  <div class="two"><section class="panel"><h2>Where the emissions came from</h2><div class="stack" aria-hidden="true">${parts.map(([, n, c]) => `<i style="width:${n / tot * 100}%;background:${c}"></i>`).join('')}</div><ul class="keys">${parts.map(([n, v, c]) => `<li><i style="background:${c}"></i>${n} ${pc(v)}%</li>`).join('')}</ul><p>Your Goose stays in use for about ${m.years.toFixed(1)} years. That works out at ${Math.round(m.perYear)} kg of emissions for each year someone uses it. An ordinary phone in this game is ${TYPICAL} kg. Most of it comes from making the phone, so keeping one longer usually beats any single change to how it’s made.</p></section>
+  ${R.echo ? `<section class="echo"><h2>${R.echo.times.length > 1 ? 'The choice that kept coming back' : 'The choice that came back'}</h2><p style="margin-top:8px">On decision ${R.echo.decision.no}, you chose “${R.echo.option.name}”. It:</p><ul>${R.echo.times.map(t => `<li>${t}</li>`).join('')}</ul></section>` : '<section class="echo"><h2>Nothing came back to bite you</h2><p style="margin-top:8px">Your early choices never tripped up a later one this time. Try a different start and see how long that lasts.</p></section>'}</div>
+  <section class="talk"><h2>Talk about it</h2><ol>${talk.map(t => `<li>${t}</li>`).join('')}</ol></section>
+  <div class="row"><button id="re" type="button">Play again</button><button id="copy" class="quiet" type="button">Copy my results</button></div>
+  ${g.coded ? `<p>Your class code was “${esc(g.code)}”.</p>` : ''}
+  <details><summary>What’s real and what’s made up</summary><p style="margin-top:8px;max-width:64ch">Larkwell, the other phones, the manufacturers, the people, and every cost, date and score are invented. The kilograms are rough game numbers, shaped to match the pattern in real phone studies. These facts are real:</p><ul>${SOURCES.map(([a, b, u]) => `<li>${a}: <a href="${u}" target="_blank" rel="noopener">${b}</a></li>`).join('')}</ul></details></div>`;
+  $('#re').onclick = restart;
+  $('#copy').onclick = async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(summary()); b.textContent = 'Copied'; } catch { b.textContent = 'Copying is blocked here'; } };
+}
+function summary() {
+  return ['The Goose: my results' + (g.coded ? ` (class code ${g.code})` : ''), '', ...DECISIONS.filter(d => g.pick[d.id]).map(d => `${d.short}: ${d.options.find(o => o.id === g.pick[d.id]).name}`), '', ...g.events.map((id, i) => { const e = EVENTS.find(e => e.id === id); return `Surprise ${i + 1}, ${e.title}: ${e.options.find(o => o.id === g.pick['event' + (i + 1)]).name}`; }), '', ...R.rows.map(r => `${r.name}: ${r.word}`), '', `${R.sold} of 10 shoppers bought a Goose at $${R.m.price}`, `Sticker verdict: ${VERDICT[R.verdict.key]}`].join('\n');
+}
+
+/* a larger view of any scene; on a phone it scrolls sideways */
+app.addEventListener('click', e => {
+  const z = e.target.closest('.zoom'); if (!z) return;
+  let d = $('#big');
+  if (!d) { d = document.createElement('dialog'); d.id = 'big'; d.setAttribute('aria-label', 'Larger picture'); d.innerHTML = '<div tabindex="0"></div><button type="button">Close</button>'; document.body.append(d); d.lastChild.onclick = () => d.close(); d.onclick = ev => { if (ev.target === d) d.close(); }; }
+  d.firstChild.innerHTML = pic(z.dataset.pic, 1600, 667, SCENE_TEXT[z.dataset.pic] || ''); d.showModal();
+  const b = d.firstChild; b.scrollLeft = (b.scrollWidth - b.clientWidth) / 2;
+});
+
+/* ---------- go ---------- */
+function go(first) {
+  ({ title, meet, play, outcome, results })[phase]();
+  if (first === true) return;
+  save(); scrollTo(0, 0); $('h1').focus({ preventScroll: true });
+}
+const boot = s => { let kept = null; try { kept = JSON.parse(localStorage.getItem(KEY)); } catch {} load(s && s.phase ? s : kept); go(true); };
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(state);
+if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
+}
