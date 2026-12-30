@@ -45,9 +45,9 @@ const dayWord = d => d < 0 ? `${nDays(-d)} late` : d ? `${nDays(d)} to spare` : 
 /* the budget, in dollars a phone (below 0 is over) */
 const moneyLeft = cost => COST_TARGET - Math.round(cost);
 const moneyZone = n => n >= 0 ? 'ok' : n >= COST_TARGET - COST_LIMIT ? 'grumble' : 'bad';
-const moneyWord = n => ({ ok: `$${n} left to spend`, grumble: `$${-n} over, forgiven`, bad: `$${-n} over, too much` })[moneyZone(n)];
+const moneyWord = n => ({ ok: n ? `$${n} under $${COST_TARGET}` : `Right on $${COST_TARGET}`, grumble: `$${-n} over $${COST_TARGET}, forgiven`, bad: `$${-n} over $${COST_TARGET}, too much` })[moneyZone(n)];
 /* what Farah says when a choice pushes the cost into a new zone */
-const FARAH = { grumble: 'That’s over $210. It’s our first phone, so I’m only grumbling.', bad: 'That’s over $220. I have stopped grumbling. This is worse.' };
+const FARAH = { grumble: 'That’s over my $210 target. It’s our first phone, so I’ll allow up to $220. I’m only grumbling.', bad: 'That’s over $220, and $220 was the limit. I have stopped grumbling. This is worse.' };
 
 const boss = g => ({ bargain: 'rick', grand: 'weiming', fern: 'linh' })[g.pick.maker] || 'linh';
 const PLACE = { china: 'China', vietnam: 'Vietnam', malaysia: 'Malaysia', mexico: 'Mexico' };
@@ -233,7 +233,7 @@ const DECISIONS = [
 { id: 'network', no: 8, stage: 4, team: 'fulfillment and distribution', scene: 'scene-6-network', short: 'Port to people',
   title: 'How do phones get from the port to people?',
   text: 'Same journey, last leg. This is the part customers actually see.',
-  note: g => [g.pick.pack !== 'showbox' ? 'Your small box ships well, but stores will want bigger displays so people notice it.' : '', g.pick.box === 'ask' ? 'You promised free charging blocks on request, so someone has to hand them out.' : ''].filter(Boolean).join(' '),
+  note: g => [g.pick.pack !== 'showbox' ? 'Your small box ships well, but it’s easy to miss on a store shelf. Stores will want extra stands and signs around it.' : '', g.pick.box === 'ask' ? 'You promised free charging blocks on request, so someone has to hand them out.' : ''].filter(Boolean).join(' '),
   quotes: [['mateo', 'Can I get it tomorrow? What about today?'], ['darnell', 'Put it on my shelf and let people hear the honk. Actually, let me think about the honk.'], ['farah', 'Who pays for the ones left over? I have a guess.']],
   options: [
   { id: 'central', name: 'One central warehouse', plain: 'Everything under one roof', up: 'Cheapest to run, with the least left over', down: 'A long last trip. Fast delivery may mean flying again',
@@ -242,8 +242,8 @@ const DECISIONS = [
   { id: 'regional', name: 'Regional warehouses', plain: 'Several, spread out', up: 'Quick delivery by truck', down: 'Costs more, and phones can end up unsold in the wrong region',
     fx: g => [['c', 4, 'extra warehouses'], ['ks', .4, 'short truck trips'], ['t', -1, 'stock stuck in the wrong region'], ['f', .3, 'quick delivery']],
     after: 'Most people will get a Goose within two days, by truck. Farah starts a spreadsheet called “Wrong Region”.', say: ['mateo', 'Two days! I can wait two days. Probably.'] },
-  { id: 'stores', name: 'Ship to stores', plain: 'Pick it up in person', up: 'Phones travel together, and shoppers can hold one first', down: 'Stores want discounts and big displays. Some customers drive just to collect',
-    fx: g => [['c', 3.5, 'store discounts and displays'], ['ks', .6, 'trips to the store'], ['t', -.3, 'big cardboard displays'], ['r', .3, 'people can try it first'], ...(g.pick.pack !== 'showbox' ? [['c', 1, 'extra displays for a small box'], ['echo', 'pack', 'needed extra displays to get noticed in stores']] : []), ...(g.pick.box === 'ask' ? [['c', 1, 'charger requests at the store counter'], ['echo', 'box', 'turned into a queue at the store counter']] : [])],
+  { id: 'stores', name: 'Ship to stores', plain: 'Pick it up in person', up: 'Phones travel together, then sit out on a table where shoppers can try one', down: 'Stores want a discount, plus cardboard stands and signs. Some customers drive just to collect',
+    fx: g => [['c', 3.5, 'store discounts, stands and signs'], ['ks', .6, 'trips to the store'], ['t', -.3, 'cardboard stands and signs'], ['r', .3, 'people can try it first'], ...(g.pick.pack !== 'showbox' ? [['c', 1, 'extra stands and signs for a small box'], ['echo', 'pack', 'needed extra stands and signs to get noticed in stores']] : []), ...(g.pick.box === 'ask' ? [['c', 1, 'charger requests at the store counter'], ['echo', 'box', 'turned into a queue at the store counter']] : [])],
     after: 'Darnell gives the Goose a whole table. By noon, someone has taught a toddler to make it honk.', say: ['darnell', 'It’s selling. My staff would like it to sell more quietly.'] }
   ] },
 
@@ -365,12 +365,12 @@ const EVENTS = [
   { id: 'overtime', name: 'Ask for overtime', up: 'Wins back most of the time', down: 'Exhausted people, some with flooded homes', fx: (g, h) => [['w', h ? -.7 : -.3, 'the flood'], ['p', h ? -1.6 : -1, 'overtime straight after a flood'], ['c', 1, 'overtime pay']], after: 'The line is running by Tuesday. So is a rumor about how tired everyone is.' },
   { id: 'accept', name: 'Accept the delay', up: 'People get time to recover', down: 'The schedule takes the hit', fx: (g, h) => [['w', h ? -2 : -1.2, 'the flood'], ['p', .5, 'time off after the flood']], after: 'You wait. The first box back has a thank-you note taped inside the lid.' }] },
 { id: 'planes', type: 'timeline', slots: [2, 3], when: inAir, title: 'No planes today',
-  text: g => [`A big airport has closed, and nobody can say when it will open.`, `A whole type of cargo plane has been grounded for safety checks.`, `A large stretch of sky has closed, and every plane is squeezing around it.`][roll(g, 'sky', 0, 2)] + ` The reasons are much bigger than phones. Your ${inMexico(g) ? 'parts' : 'phones'} are still in a shed.`,
+  text: g => [`A big airport has closed, and nobody can say when it will open.`, `A whole type of cargo plane has been grounded for safety checks.`, `A large stretch of sky has closed, and every plane is squeezing around it.`][roll(g, 'sky', 0, 2)] + ` The reasons are much bigger than phones. Your ${inMexico(g) ? 'parts' : 'phones'} are waiting in a shed at the airport.`,
   hard: allAir, hardText: 'Everything you have was going to fly.', softText: 'Only your first batch was going to fly. The rest is on the water.', echo: ['freight', 'left everything waiting for a plane'],
   quotes: [['margaux', 'Does anyone know a pilot?'], ['farah', 'I’ve found one. He has a very small plane.']],
   options: [
-  { id: 'space', name: 'Pay for the space that’s left', up: 'No days lost', down: 'Everyone else wants that space too', fx: (g, h) => [['c', (h ? 5 : 3) * (inMexico(g) ? .5 : 1), 'scarce space on planes']], after: 'You get the last space on the last plane. Farah reads the invoice twice, in case the last zero is a smudge.' },
-  { id: 'wait', name: 'Wait for space', up: 'No extra cost', down: g => allAir(g) ? 'Over a week in a shed' : 'Several days in a shed', fx: (g, h) => [['w', h ? -8 / 7 : -4 / 7, 'waiting for space on a plane']], after: 'You wait. The very small plane flies over twice, to be encouraging.' }] },
+  { id: 'space', name: 'Buy the last space on a cargo plane', up: 'No days lost', down: 'Everyone else wants it too, so the price is painful', fx: (g, h) => [['c', (h ? 5 : 3) * (inMexico(g) ? .5 : 1), 'scarce space on planes']], after: 'You get the last space on the last plane. Farah reads the invoice twice, in case the last zero is a smudge.' },
+  { id: 'wait', name: 'Wait for a plane with room', up: 'No extra cost', down: g => allAir(g) ? 'Over a week in the airport shed' : 'Several days in the airport shed', fx: (g, h) => [['w', h ? -8 / 7 : -4 / 7, 'waiting for space on a plane']], after: 'You wait. The very small plane flies over twice, to be encouraging.' }] },
 { id: 'detour', type: 'timeline', slots: [2, 3], when: g => atSea(g) && !inMexico(g), title: 'The long way round',
   text: g => ['The canal your ship was going to use doesn’t have enough water in it.', 'The canal your ship was going to use has another ship stuck in it, sideways.'][roll(g, 'canal', 0, 1)] + ' The S.S. Eventually has renamed itself the S.S. Eventually, Probably.',
   hard: g => g.pick.freight === 'ocean', hardText: 'Everything you have is on that ship.', softText: 'Your first batch flew, so only the rest is on that ship.', echo: ['freight', 'put every phone behind a blocked canal'],
@@ -649,14 +649,14 @@ const ENDINGS = [
     why: x => x.v.pick.loud === 'shout' ? 'People checked, and shouting only made more of them look.' : 'Shoppers had already stopped trusting Larkwell, and this finished the job.',
     causes: [] },
   { id: 'golden', level: 'A big win', name: 'The Golden Goose',
-    test: x => x.hit && x.kind >= 2 && x.honest && !x.blown,
+    test: x => x.hit && x.kind >= 2 && x.holds && !x.blown,
     text: 'People want it, and what you say about it holds up. Margaux’s promise turns out to be mostly true, which surprises Margaux.',
     why: x => x.v.soldOut ? 'Fernlight sold every phone it could build, and you did it without leaving a big mess behind.' : 'You made something people wanted without leaving a big mess behind.',
     causes: ['+Features', '+Emissions', '+Waste', '+People'] },
   { id: 'loose', level: 'A hit, with a mess', name: 'Goose on the Loose',
-    test: x => x.hit && !(x.kind >= 2 && x.honest),
+    test: x => x.hit && !(x.kind >= 2 && x.holds),
     text: 'The Goose is everywhere. You can hear it on every bus. The money is wonderful, and somebody else gets to clean up.',
-    why: x => x.kind >= 2 ? 'It sold well, but what you said about it doesn’t hold up.' : `It sold well, but it was hard on ${x.bad}.`,
+    why: x => x.kind >= 2 ? (x.verdict.key === 'vague' ? 'It sold well, but nobody could check what you said about it.' : 'It sold well, but what you said about it doesn’t hold up.') : `It sold well, but it was hard on ${x.bad}.`,
     causes: ['+Features', '+Looks', '-Emissions', '-Waste', '-People'] },
   { id: 'chase', level: 'An expensive scramble', name: 'Wild Goose Chase',
     test: x => x.blown,
@@ -721,7 +721,7 @@ const DID = {
     split: [g => `The first ${inMexico(g) ? 'parts' : 'phones'} flew and the rest sailed. It saved time without flying everything, but it was two plans to run.`, 'The split plan'] },
   network: { central: ['You used one central warehouse. It was the cheapest to run, but every phone had a long last trip.', 'The one warehouse'],
     regional: ['You used regional warehouses. Delivery was quick, but some phones sat unsold in the wrong place.', 'The regional warehouses'],
-    stores: ['You sent phones to stores. Shoppers could hold one first, but stores wanted discounts and big displays.', 'Selling in stores'] },
+    stores: ['You sent phones to stores. Shoppers could try one first, but stores wanted discounts, stands and signs.', 'Selling in stores'] },
   repair: { larkwell: ['Only Larkwell could fix it. You kept control and the income, but repairs were slow and pricey.', 'Your repair plan'],
     nobody: ['Broken phones were swapped, not fixed. It was fast for customers, but it meant making many more phones.', 'Your swapping plan'],
     local: ['Any local shop could fix it. It helped phones last longer, but you gave up the repair income.', 'Your repair plan'] },
@@ -744,7 +744,7 @@ const TALE = {
     spec: { remake: '40,000 frames came in too wide, and you sent them back.', file: '40,000 frames came in too wide, and you had them filed down by hand.' },
     inspect: { queue: 'Customs picked your shipment at random, and you waited your turn.', broker: 'Customs picked your shipment at random, and you paid an expert to speed it up.' },
     storm: { overtime: 'A flood shut the factory, and you asked tired people for overtime.', accept: 'A flood shut the factory, and you gave people time to recover.' },
-    planes: { space: 'The cargo planes stopped, and you paid for the last space left.', wait: 'The cargo planes stopped, and you waited for space.' },
+    planes: { space: 'The cargo planes stopped, and you paid for the last space on one.', wait: 'The cargo planes stopped, and you waited for one with room.' },
     detour: { long: 'A canal closed, and your ship sailed the long way round.', trucks: 'A canal closed, so you unloaded early and sent trucks.' },
     empty: { back: 'A new delivery company left the shops empty, and you paid the old one to come back.', sorry: 'A new delivery company left the shops empty, and you said sorry and sorted it out.' },
     clock: { fly: 'A new tax was coming, and you flew phones in to beat it.', land: 'A new tax was coming, and you let the boat land and paid it.' },

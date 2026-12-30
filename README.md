@@ -1,6 +1,6 @@
 # The Goose
 
-A 10-minute decision game about launching a phone, and what it really takes to call it green.
+A 10 to 15 minute decision game about launching a phone, and what it really takes to call it green.
 
 You are the Product Manager at Larkwell. Make eleven decisions, survive three surprises, and choose what the box is allowed to say. It works on phones and computers, and needs no account or installation.
 

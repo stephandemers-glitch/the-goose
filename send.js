@@ -1,7 +1,7 @@
 /* COUNTING PLAYS AND COLLECTING FEEDBACK. No names, emails or class codes are ever sent.
    Paste the address of the Google Sheet collector between the quotes. With no address, nothing is sent. */
 const COLLECT_URL = 'https://script.google.com/macros/s/AKfycbzeW0GijLCvrmGjP7fq2THuNlZEK1yAqPV4suxmPT50oTIRwsNVI0RI3CB4B4Ncw4YglQ/exec';
-const VERSION = '0.2.3';
+const VERSION = '0.2.4';
 
 const Counter = (() => {
   const RUN = 'larkwell-goose-run', offline = !!window.PICS;
@@ -26,6 +26,8 @@ const Counter = (() => {
     // time on each screen, counting at most five minutes for any one of them
     tick() { if (!run) return; const now = Date.now(); run.ms += Math.max(0, Math.min(now - run.at, 300000)); run.at = now; keep(); },
     begin(rec) { fresh(); run.sent = 'start'; keep(); post(rec); },
+    // past the welcome page, so a play that stops here can be told apart
+    reach(rec) { if (!run || run.done) return; run.sent = ''; keep(); post(rec); },
     // someone closed the page or started over partway through
     leave(rec) { if (!url || !run || run.done || run.sent === rec.reached) return; run.sent = rec.reached; keep(); try { navigator.sendBeacon(url, new Blob([body(rec)], { type: 'text/plain;charset=utf-8' })); } catch {} },
     async finish(rec) { if (!run) fresh(); if (run.done) return; const mine = run; run.done = 'trying'; if (await post(rec)) mine.done = 'yes'; else delete mine.done; if (run === mine) keep(); },

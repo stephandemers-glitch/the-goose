@@ -30,16 +30,15 @@ button.small{font-size:15px;min-height:44px;padding:8px 14px;box-shadow:none;tex
 #top .where{flex:none;font-size:15px;font-weight:600}
 #top button{flex:none;color:var(--white)}
 #top button:hover{background:#54443e}
-.chain{flex:1;display:flex;list-style:none;margin:0;padding:0}
-.chain li{flex:1;position:relative;display:grid;justify-items:center;gap:3px;font-size:13px;line-height:1.1;color:#cbbfb0;white-space:nowrap}
-.chain li+li::before{content:"";position:absolute;top:8px;right:50%;width:100%;height:2px;background:#776a66}
-.chain li.done+li::before{background:var(--mustard)}
-.chain i{position:relative;z-index:1;width:18px;height:18px;border-radius:50%;border:2px solid #776a66;background:var(--ink)}
-.chain .done i{background:var(--mustard);border-color:var(--mustard)}
-.chain .now i{background:var(--orange);border-color:var(--white)}
+.chain{flex:1;display:flex;gap:8px;list-style:none;margin:0;padding:0}
+.chain li{display:grid;gap:4px;font-size:13px;line-height:1.1;color:#cbbfb0;white-space:nowrap;text-align:center}
+.chain div{display:flex;gap:3px}
+.chain i{flex:1;height:9px;border-radius:5px;background:#776a66}
+.chain .past{background:var(--mustard)}
+.chain .at{background:var(--orange);box-shadow:0 0 0 2px var(--white)}
 .chain .now{color:var(--white);font-weight:700}
 .chain .done{color:var(--oat)}
-@media(max-width:899px){.chain span{display:none}.chain i{width:11px;height:11px}.chain li+li::before{top:4.5px}.chain .now i{width:15px;height:15px;margin:-2px}}
+@media(max-width:899px){.chain{gap:3px}.chain span{display:none}}
 .team{font-size:15px;color:var(--soft)}
 .team b{display:inline-block;margin-right:6px;padding:2px 10px;border-radius:12px;background:var(--sky);color:var(--ink);font-weight:700}
 
@@ -254,3 +253,13 @@ dialog .row{margin-top:18px}
 .ending #tofb{justify-self:start}
 @media(min-width:800px){.recap li{grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:32px}}
 @media(max-width:599px){.ending{padding:8px}.ending .said{padding:4px 8px 6px}.ending .story{padding:16px 14px;font-size:17px;gap:8px}.recap li{padding:13px 0}.recap{font-size:16px}.recap .does{font-size:15px}}
+/* the welcome page: short enough for one phone screen */
+.meet>p,.meet>.quotes{max-width:64ch}
+.facts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:64ch}
+.facts li{background:var(--cream);border:var(--line);border-radius:16px;padding:10px 12px;font-size:15px;line-height:1.35}
+.facts b{display:block;font:700 19px/1.15 Gabarito,system-ui,sans-serif;margin-bottom:3px}
+@media(max-width:599px){.meet{gap:12px;padding-top:16px}.meet>p{font-size:16px;line-height:1.42}}
+@media(max-height:560px) and (max-width:599px){.title{grid-template-rows:minmax(150px,1fr) auto}.start{padding-top:16px}}
+/* on phones the decision blocks get their own full-width line */
+@media(max-width:599px) and (min-height:481px){#top>div:first-child{flex-wrap:wrap;gap:0 16px;padding-bottom:9px}#top .chain{order:3;flex:1 0 100%}#top #again{margin-left:auto}}
+@media(max-width:380px){#top>.meters{gap:10px}.meter{flex:1 1 auto;font-size:13px}}

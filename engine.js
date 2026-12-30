@@ -134,7 +134,7 @@ function finish(g) {
     { name: 'Features', word: band(m.f, [[8.2, 'Strong'], [6, 'Good'], [4, 'Basic'], [-1, 'Weak']]), at: at.f, why: reasons({ f: 1 }) },
     { name: 'Looks', word: band(m.l, [[8, 'Strong'], [6.2, 'Good'], [4.5, 'Plain'], [-1, 'Awkward']]), at: at.l, why: reasons({ l: 1 }) },
     { name: 'Speed', word: dayWord(daysLeft(m.w)).replace(/^n/, 'N'), at: at.w, why: reasons({ w: 1 }) },
-    { name: 'Cost', word: `$${Math.round(m.cost)}`, sub: 'target $210', at: at.c, why: reasons({ c: -1, disc: -1 }) },
+    { name: 'Cost', word: `$${Math.round(m.cost)}`, sub: `target $${COST_TARGET}, limit $${COST_LIMIT}`, at: at.c, why: reasons({ c: -1, disc: -1 }) },
     { name: 'Emissions', word: band(-m.perYear, [[-11.5, 'Much lower'], [-14.5, 'Lower'], [-17.5, 'Typical'], [-99, 'Higher']]), at: at.e, why: reasons({ km: -1 / g.y, ks: -1 / g.y, y: 3.5 }) },
     { name: 'Waste', word: band(m.t, [[7.5, 'Very little'], [5.8, 'Less than most'], [3.8, 'A fair amount'], [-1, 'A lot']]), at: at.t, why: reasons({ t: 1 }) },
     { name: 'People', word: band(m.p, [[7, 'Treated well'], [5, 'Mixed'], [3, 'Poor'], [-1, 'Treated badly']]), at: at.p, why: reasons({ p: 1 }) }
@@ -154,6 +154,7 @@ function endingFor(g, m, v, rows, sold) {
     bad: bad.length > 1 ? bad.slice(0, -1).join(', ') + ' and ' + bad[bad.length - 1] : bad[0],
     hit: sold >= 5 || !!v.soldOut, days: daysLeft(m.w), blown: moneyZone(moneyLeft(m.cost)) === 'bad', lateWord: rows[2].word,
     went: { Emissions: m.perYear < 14.5, Waste: m.t >= 4.5, People: m.p >= 5 },
+    holds: !said || key === 'proven' || key === 'tiny', // what the box says can be checked, or it says nothing
     honest: !said || key === 'proven' || key === 'tiny' || (key === 'vague' && g.pick.loud === 'explain') };
   const e = ENDINGS.find(e => e.test(x)), causes = [];
   for (const c of e.causes) { // the biggest matching reason from each measure, three at most
@@ -171,7 +172,7 @@ function tell(g, m, why) {
   const day = daysLeft(m.w), money = moneyLeft(m.cost);
   const time = saved.length ? `When time ran short, you ${list(saved)}. ${day >= 0 ? 'It worked, and the Goose made the holidays' : `It still came out ${dayWord(day)}`}.`
     : day < 0 ? `When time ran short, you let the date go, and the Goose came out ${dayWord(day)}.` : `The Goose arrived with ${dayWord(day)}.`;
-  const cash = `Each phone cost $${Math.round(m.cost)}, ` + { ok: 'inside Farah’s budget.', grumble: `which was $${-money} over budget. Farah forgave it, because it was Larkwell’s first phone.`, bad: `which was $${-money} over budget. That was too much for Farah, even for a first phone.` }[moneyZone(money)];
+  const cash = `Each phone cost $${Math.round(m.cost)}, ` + { ok: `inside Farah’s $${COST_TARGET} target.`, grumble: `which was $${-money} over Farah’s $${COST_TARGET} target. She forgave it, because she allows up to $${COST_LIMIT} on a first phone.`, bad: `which was $${-money} over Farah’s $${COST_TARGET} target. It was also past the $${COST_LIMIT} limit she allows on a first phone.` }[moneyZone(money)];
   return `${why} ${time} ${cash}`;
 }
 

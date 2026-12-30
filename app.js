@@ -66,19 +66,21 @@ function quoteList(list, id, mood) {
     return `<li><span class="face">${face(who, mood)}</span><div><b>${c.name}</b> <small>${c.role}</small>${how && !['boss', 'glue'].includes(how) ? `<em style="display:block">${how}</em>` : `<q>${line}</q>`}</div></li>`; }).filter(Boolean);
   return `<ul class="quotes ${rows.length > 2 ? 'three' : rows.length > 1 ? 'two-up' : ''}">${rows.join('')}</ul>`;
 }
-/* the supply chain strip: one stop for each stage, lit up as you reach it */
+/* the strip at the top: one block for each decision, grouped by supply chain stage */
 function bar(d, before) {
+  const past = d.no ? d.no - 1 : pastNo(d.step);
   const m = measures(g), day = daysLeft(m.w), money = moneyLeft(m.cost), full = [START.w * 7, COST_LIMIT - START.c], slack = [0, COST_LIMIT - COST_TARGET];
   const was = before ? [daysLeft(before.w), moneyLeft(before.cost)] : [day, money];
   const wide = (n, k) => Math.max(0, Math.min(100, (n + slack[k]) / full[k] * 100));
   const meter = (n, k, name, word, state) => `<div class="meter ${state}"><span class="name">${name}</span><span class="fill" aria-hidden="true">${slack[k] ? `<u style="width:${slack[k] / full[k] * 100}%"></u>` : ''}<i style="width:${wide(was[k], k)}%" data-wide="${wide(n, k)}"></i></span><b>${word}</b></div>`;
   top_.hidden = false;
-  top_.innerHTML = `<div><span class="where">${d.no ? `Decision ${d.no} of ${LAST_NO}` : d.label || 'Surprise'}</span><ol class="chain" aria-label="Supply chain">${STAGES.map((n, i) => `<li class="${i < d.stage ? 'done' : i === d.stage ? 'now' : ''}"${i === d.stage ? ' aria-current="step"' : ''}><i></i><span>${n}</span></li>`).join('')}</ol><button class="small quiet" id="again" type="button">Start over</button></div>
+  top_.innerHTML = `<div><span class="where">${d.no ? `Decision ${d.no} of ${LAST_NO}` : d.label || 'Surprise'}</span><ol class="chain" aria-label="Supply chain">${STAGES.map((n, i) => { const nos = [...new Set(DECISIONS.filter(x => x.stage === i).map(x => x.no))]; return `<li class="${i < d.stage ? 'done' : i === d.stage ? 'now' : ''}" style="flex:${nos.length}"${i === d.stage ? ' aria-current="step"' : ''}><div aria-hidden="true">${nos.map(k => `<i class="${k === d.no ? 'at' : k <= past ? 'past' : ''}"></i>`).join('')}</div><span>${n}</span></li>`; }).join('')}</ol><button class="small quiet" id="again" type="button">Start over</button></div>
   <div class="meters">${meter(day, 0, 'Time', dayWord(day).replace(/^n/, 'N'), day < 0 ? 'bad' : day < 10 ? 'tight' : '')}${meter(money, 1, 'Budget', moneyWord(money), { ok: '', grumble: 'tight', bad: 'bad' }[moneyZone(money)])}</div>`;
   $('#again').onclick = askRestart;
   requestAnimationFrame(() => requestAnimationFrame(() => top_.querySelectorAll('[data-wide]').forEach(i => i.style.width = i.dataset.wide + '%')));
 }
 /* a surprise belongs to the stage you have just finished */
+const pastNo = step => { while (step > 0 && !ORDER[step].d) step--; return ORDER[step].d.no; };
 const stageOf = step => { while (step > 0 && !ORDER[step].d) step--; return ORDER[step].d.stage; };
 function askRestart() {
   let d = $('#restart');
@@ -94,7 +96,7 @@ function title() {
   <section class="start"><div><h1 tabindex="-1">The Goose</h1><p class="lede">Your CEO just promised the world a green phone. You have to make it. Everyone has an opinion.</p>
   <form id="f"><button>Start</button>
   <details class="code"><summary>Playing with a class?</summary><label for="code">Class code (optional)<input id="code" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false"></label><small>Pick any word. Everyone who types the same one gets the same three surprises.</small></details></form>
-  <small>Takes about 10 minutes. You don’t need an account or a code. The game records your choices so it can be improved, but not your name, email or class code.</small></div></section></div>`;
+  <small>Takes 10 to 15 minutes. You don’t need an account or a code. The game records your choices so it can be improved, but not your name, email or class code.</small></div></section></div>`;
   $('#f').onsubmit = e => { e.preventDefault(); g = newGame($('#code').value); picks = []; phase = 'meet'; Counter.begin(record('Started')); go(); };
   const h = $('.honk'); if (h) h.onclick = () => { honk(); const i = $('.poster>img') || h; i.classList.remove('on'); void i.offsetWidth; i.classList.add('on'); };
 }
@@ -104,24 +106,23 @@ function honk() {
 }
 function meet() {
   top_.hidden = true;
-  app.innerHTML = `<div class="wide"><h1 tabindex="-1">Welcome to Larkwell, Product Manager</h1>
-  <p style="max-width:64ch">Larkwell has made radios and alarm clocks for 75 years. Last night our CEO, Margaux, went off script on stage and promised “our greenest product ever, in shops by the holidays!” Four million people have watched the clip.</p>
-  <p style="max-width:64ch">She meant the Goose, our first phone. It honks when the battery is low, and nobody can turn that off. It’s your job to get it made so it can sell for $399, on a crowded shelf.</p>
-  <p style="max-width:64ch"><b>Watch two things.</b> You have <b>${daysLeft(g.w)} days</b> to spare before the holidays, and one day late is late. The Goose costs $${START.c} to make today, and Farah’s target is $${COST_TARGET}, so you have <b>$${COST_TARGET - START.c} a phone</b> to spend. Saving one often uses up the other.</p>
-  ${quoteList([['farah', `It’s our first phone, so I’ll forgive 5%. That’s $${COST_LIMIT}, and not a dollar more. On the second one, I won’t forgive anything.`]])}
-  <p style="max-width:64ch">One more thing. Everything we make charges with our own cable, called Gaggle wire. It fits nothing else. People have feelings about it.</p>
-  <ul class="shelf">${[[goose(true, {}), 'The Goose', '$399', 'Honks'], [rival('pomme'), 'Pomme 19', '$999', '“Finally. Rounder.”'], [rival('tristella'), 'Tristella Nebula', '$849', 'Has everything. Twice.'], [rival('millet'), 'Millet 15 Lite', '$249', '“Same phone. Less money.”']].map(([p, n, c, l]) => `<li>${p}<b>${n}</b><span class="num">${c}</span><span>${l}</span></li>`).join('')}</ul>
-  <div class="two"><div class="panel"><h2>Seven dials, no score</h2><p>You’ll make eleven decisions. After each one, these move. Every choice helps something and hurts something, and some effects only show up later.</p>${dialList(measures(g))}</div>
-  <div class="panel"><h2>What’s ahead</h2><p>You’ll follow the supply chain from design to resale. The strip at the top shows where you are, and each decision names the team that usually makes it. Three surprises will interrupt you. At the end, ten shoppers decide what to buy.</p>${quoteList([['margaux', 'I’ve already said it on stage.']])}</div></div>
+  app.innerHTML = `<div class="wide meet"><h1 tabindex="-1">Welcome to Larkwell, Product Manager</h1>
+  <p>Larkwell makes radios and alarm clocks. Last night our CEO, Margaux, went off script on stage and promised “our greenest product ever, in shops by the holidays!”</p>
+  <p>She meant the Goose, our first phone. It honks when the battery is low, and nobody can turn that off. It’s your job to get it made.</p>
+  <ul class="facts"><li><b>${daysLeft(g.w)} days to spare</b>One day late is late.</li><li><b>$${COST_TARGET - START.c} a phone to spend</b>It costs $${START.c} now. The target is $${COST_TARGET}.</li></ul>
+  ${quoteList([['farah', `I run the money. $${COST_TARGET} is the target. It’s our first phone, so I’ll forgive up to $${COST_LIMIT}, and not a dollar more.`]])}
+  <p>Eleven decisions, three surprises, then ten shoppers choose what to buy.</p>
   <div class="go"><button id="next" type="button">Make the first decision</button></div></div>`;
-  $('#next').onclick = () => { phase = 'play'; go(); };
+  $('#next').onclick = () => { phase = 'play'; Counter.reach(record('Started')); go(); };
 }
+/* the other phones, shown once the box is chosen and before any rival is mentioned */
+const shelf = () => `<h2>What it will sit next to in shops</h2><ul class="shelf">${[[goose(true, {}), 'The Goose', '$399', 'Honks'], [rival('pomme'), 'Pomme 19', '$999', '“Finally. Rounder.”'], [rival('tristella'), 'Tristella Nebula', '$849', 'Has everything. Twice.'], [rival('millet'), 'Millet 15 Lite', '$249', '“Same phone. Less money.”']].map(([p, n, c, l]) => `<li>${p}<b>${n}</b><span class="num">${c}</span><span>${l}</span></li>`).join('')}</ul>`;
 function play() {
   const s = current(g);
   if (!s) { phase = 'results'; save(); return results(); }
   if (s.kind === 'catch') return catching(s);
   const ev = s.kind === 'event', x = ev ? s.e : s.d, hard = ev && x.hard(g);
-  bar({ no: ev ? 0 : x.no, stage: stageOf(g.step) });
+  bar({ no: ev ? 0 : x.no, step: g.step, stage: stageOf(g.step) });
   const note = !ev && x.note && x.note(g), n = x.options.length;
   app.innerHTML = `<div class="play ${ev ? 'event' : ''}"><div class="side"><div class="stage">${scene(ev ? 'scene-event' : x.scene, ev ? -1 : x.no - 1, g.pick)}</div><div class="panel dials-box"><h3>Your Goose so far</h3>${dialList(measures(g))}</div></div>
   <div class="ask">${ev ? `<span class="flash">Surprise ${s.slot} of 3</span>` : `<p class="team"><b>${STAGES[x.stage]}</b> Usually decided by ${x.team}</p>`}<h1 tabindex="-1">${val(x.title, g)}</h1><p>${val(x.text, g)}</p>${ev ? `<p class="note">${val(hard ? x.hardText : x.softText, g)}</p>` : note ? `<p class="note">${note}</p>` : ''}
@@ -138,7 +139,7 @@ function play() {
 /* the catch-up screen: pick any mix, and watch the date move */
 function catching(s) {
   const day = daysLeft(g.w), open = rescues(g), last_ = s.slot === 2;
-  bar({ label: 'Running late', stage: stageOf(g.step) });
+  bar({ label: 'Running late', step: g.step, stage: stageOf(g.step) });
   app.innerHTML = `<div class="play event"><div class="side"><div class="stage">${scene('scene-event', -1, g.pick)}</div><div class="panel dials-box"><h3>Your Goose so far</h3>${dialList(measures(g))}</div></div>
   <div class="ask"><span class="flash">${last_ ? 'Last chance' : 'Running late'}</span><h1 tabindex="-1">You’re going to miss the holidays by ${nDays(-day)}</h1><p>${last_ ? 'This is the last chance to win time back, with whatever you haven’t tried yet.' : 'You can try to win time back, but nothing here is free, and nobody can promise exactly how many days you’ll get. Pick as many as you like, or launch late.'}</p>
   ${quoteList(last_ ? [['margaux', 'I have said “holidays” on six podcasts.'], ['farah', 'I have the invoices from the last time we hurried.']] : [['margaux', 'The holidays do not move. I asked.'], ['ines', 'Whatever you skip now, I’ll meet later.'], ['arjun', 'Late is also a choice. I’m only mentioning it.']])}
@@ -160,14 +161,14 @@ function outcome() {
   const ahead = ORDER.slice(g.step).find(s => s.d && s.d.scene !== (ORDER[g.step - 1].d || {}).scene); // fetch the next picture early, for slow wifi
   if (ahead && has(ahead.d.scene)) new Image().src = src(ahead.d.scene);
   const done = ORDER[g.step - 1], ev = done.kind !== 'decision', x = ev ? null : done.d;
-  bar({ no: ev ? 0 : x.no, label: done.kind === 'catch' ? 'Catching up' : '', stage: stageOf(g.step - 1) }, last.before);
+  bar({ no: ev ? 0 : x.no, label: done.kind === 'catch' ? 'Catching up' : '', step: g.step - 1, stage: stageOf(g.step - 1) }, last.before);
   // Farah speaks up when a choice pushes the cost into a new zone
   const zone = [last.before, last.now].map(m => moneyZone(moneyLeft(m.cost))), farah = last.now.cost > last.before.cost && zone[0] !== zone[1] && ['farah', FARAH[zone[1]]];
   const next = current(g), nothing = !last.changes.length;
   const moves = dialList(last.now, last.before, last.changes);
   const real = done.kind === 'event' ? realNote(g.events[done.slot - 1]) : '';
   app.innerHTML = `<div class="play outcome ${ev ? 'event' : ''}"><div class="side"><div class="stage">${scene(ev ? 'scene-event' : x.id === 'build' ? 'your-goose' : x.scene, ev ? -1 : x.no - 1, g.pick)}</div>${nothing ? '' : `<div class="panel dials-box"><h3>What moved</h3>${moves}</div>`}</div>
-  <div class="ask"><h1 tabindex="-1">${last.name}</h1><p class="after">${last.after}</p>${real ? '<button id="toreal" type="button">This really happened</button>' : ''}${last.say && !(farah && last.say[0] === 'farah') ? quoteList([last.say], '', MOOD[last.id]) : ''}${farah ? quoteList([farah], '', 'worried') : ''}${nothing ? '' : `<div class="panel moves"><h2>What moved</h2>${moves}</div>`}${real}
+  <div class="ask"><h1 tabindex="-1">${last.name}</h1><p class="after">${last.after}</p>${real ? '<button id="toreal" type="button">This really happened</button>' : ''}${last.say && !(farah && last.say[0] === 'farah') ? quoteList([last.say], '', MOOD[last.id]) : ''}${farah ? quoteList([farah], '', 'worried') : ''}${g.step === 1 ? '<p class="note">These seven dials move after every decision. Each choice helps something and hurts something, and some effects only show up later. There’s no score.</p>' : ''}${nothing ? '' : `<div class="panel moves"><h2>What moved</h2>${moves}</div>`}${real}${!ev && x.id === 'pack' ? shelf() : ''}
   <div class="go"><button id="next" type="button">${!next ? 'Put the Goose on sale' : 'Next'}</button></div></div></div>`;
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('[data-to]').forEach(i => i.style.left = i.dataset.to + '%')));
   if (real) $('#toreal').onclick = () => $('.real').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
@@ -232,7 +233,7 @@ function summary() {
 function record(status) {
   const out = { status, classCode: g.coded ? 'Yes' : 'No', reached: '', choices: {} };
   const step = ORDER[Math.min(g.step, ORDER.length - 1)];
-  out.reached = status === 'Finished' ? 'The end' : phase === 'meet' || !picks.length ? 'Welcome page' : step.d ? `Decision ${step.d.no}: ${step.d.short}` : step.kind === 'event' ? `Surprise ${step.slot}` : 'Catching up';
+  out.reached = status === 'Finished' ? 'The end' : phase === 'meet' ? 'Welcome page' : step.d ? `Decision ${step.d.no}: ${step.d.short}` : step.kind === 'event' ? `Surprise ${step.slot}` : 'Catching up';
   for (const d of DECISIONS) if (g.pick[d.id]) out.choices[d.short] = d.options.find(o => o.id === g.pick[d.id]).name;
   g.events.forEach((id, i) => { const e = EVENTS.find(e => e.id === id), o = e.options.find(o => o.id === g.pick['event' + (i + 1)]); if (o) out.choices['Surprise ' + (i + 1)] = `${e.title}: ${o.name}`; });
   for (const n of [1, 2]) if (g.pick['catch' + n]) out.choices['Catching up ' + n] = g.pick['catch' + n] === 'none' ? 'Launched late' : g.pick['catch' + n].split('+').map(id => RESCUES.find(r => r.id === id).won).join(', ');
