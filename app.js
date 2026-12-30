@@ -11,16 +11,30 @@ const pic = (name, w, h, alt = '') => `<img src="${src(name)}" width="${w}" heig
 const KEY = 'larkwell-goose-6';
 let phase = 'title', g = null, picks = [], last = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state())); } catch {} };
-const state = () => ({ phase, code: g ? g.code : '', seed: g ? g.seed : 0, picks });
+const state = () => ({ phase, code: g ? g.code : '', seed: g ? g.seed : 0, picks, ...(g && g.friend ? { friend: g.friend } : {}) });
 function load(s) {
   try {
     if (!s || !s.phase || s.phase === 'title') return;
-    const game = newGame(s.code); game.seed = s.seed; game.luck = dice(s.seed ^ 77)();
+    const game = newGame(s.code); game.seed = s.seed; game.luck = dice(s.seed ^ 77)(); if (s.friend) game.friend = s.friend;
     let out = null;
     for (const id of s.picks) { current(game); out = choose(game, id); }
     g = game; picks = s.picks.slice(); last = out; phase = s.phase;
   } catch { phase = 'title'; g = null; picks = []; }
 }
+
+/* ---------- a friend's challenge: the link carries the seed, the three surprises and the ending, and nothing personal ---------- */
+const SITE = 'https://stephandemers-glitch.github.io/the-goose/';
+const challengeLink = () => SITE + '?c=' + btoa([g.seed.toString(36), g.events.join('.'), R.ending.id].join('-')).replace(/=+$/, '');
+let dare = null, paused = null;
+function readDare() {
+  try {
+    const [seed, events, end] = atob(new URLSearchParams(location.search).get('c') || '').split('-');
+    const list = events.split('.').filter(id => EVENTS.some(e => e.id === id)), won = ENDINGS.find(e => e.id === end), n = parseInt(seed, 36);
+    if (list.length === 3 && won && n >= 0 && n < 4294967296) dare = { seed: n, events: list, end: won.id };
+  } catch {}
+}
+const endName = id => ENDINGS.find(e => e.id === id).name;
+const noDare = () => { dare = paused = null; try { history.replaceState(null, '', location.pathname); } catch {} };
 
 /* ---------- placeholder drawings, used until the art library supplies a picture ---------- */
 const LOOK = { margaux: ['#f0c8a8', '#b9b3ad', '#c44a1a', 1], meilin: ['#eec39a', '#24313d', '#24313d', 1], chidinma: ['#7a4a30', '#2b1d18', '#edb548', 2], farah: ['#c98d5e', '#2e7d78', '#2e7d78', 3], ines: ['#d9a077', '#8b8782', '#5d7f95', 1], arjun: ['#a86f45', '#1f1b1a', '#7a9a6a', 0], linh: ['#e6b88c', '#2a211e', '#e8622a', 1], darnell: ['#6b4129', '#1d1613', '#51606b', 0], mateo: ['#c98f63', '#3a2419', '#bfdde0', 0], efua: ['#5d3823', '#e8622a', '#e8622a', 3], rick: ['#f2cdb2', '#d8a94f', '#8a7a5a', 0], weiming: ['#ecc198', '#4a4a4a', '#24313d', 0] };
@@ -94,10 +108,12 @@ function title() {
   top_.hidden = true;
   app.innerHTML = `<div class="title"><div class="poster">${scene('scene-title', 0, null)}<button class="honk ${has('scene-title') ? 'over' : ''}" type="button" aria-label="Honk">${has('scene-title') ? '' : goose(true, {})}</button></div>
   <section class="start"><div><h1 tabindex="-1">The Goose</h1><p class="lede">Your CEO just promised the world a green phone. You have to make it. Everyone has an opinion.</p>
-  <form id="f"><button>Start</button>
-  <details class="code"><summary>Playing with a class?</summary><label for="code">Class code (optional)<input id="code" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false"></label><small>Pick any word. Everyone who types the same one gets the same three surprises.</small></details></form>
+  ${dare ? `<p class="note dare">A friend got <b>“${endName(dare.end)}”</b> and is challenging you to ${dare.end === 'golden' ? 'match it' : 'do better'}. You’ll face the same surprises, unless your choices steer around one.</p>` : ''}
+  <form id="f"><button>${dare ? 'Take the challenge' : 'Start'}</button>${paused ? '<button id="back" class="quiet" type="button">Back to my own game</button>' : ''}
+  <details class="code"${dare ? ' hidden' : ''}><summary>Playing with a class?</summary><label for="code">Class code (optional)<input id="code" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false"></label><small>Pick any word. Everyone who types the same one gets the same three surprises.</small></details></form>
   <small>Takes 10 to 15 minutes. You don’t need an account or a code. The game records your choices so it can be improved, but not your name, email or class code.</small></div></section></div>`;
-  $('#f').onsubmit = e => { e.preventDefault(); g = newGame($('#code').value); picks = []; phase = 'meet'; Counter.begin(record('Started')); go(); };
+  $('#f').onsubmit = e => { e.preventDefault(); g = newGame(dare ? '' : $('#code').value); if (dare) { g.seed = dare.seed; g.luck = dice(g.seed ^ 77)(); g.friend = { events: dare.events, end: dare.end }; } picks = []; phase = 'meet'; R = null; last = null; Counter.begin(record('Started'), !!dare); noDare(); go(); };
+  if (paused) $('#back').onclick = () => { load(paused); noDare(); go(); };
   const h = $('.honk'); if (h) h.onclick = () => { honk(); const i = $('.poster>img') || h; i.classList.remove('on'); void i.offsetWidth; i.classList.add('on'); };
 }
 function honk() {
@@ -178,7 +194,7 @@ let R = null;
 const noBreak = t => t.replace(/USB-C/g, '<span style="white-space:nowrap">USB-C</span>');
 function endCard(e) {
   const p = 'end-' + e.id;
-  return `<section class="ending ${has(p) ? '' : 'plain'}">${has(p) ? pic(p, 1200, 900, SCENE_TEXT[p] || '') : ''}<div class="said"><p class="level">${e.level}</p><h1 tabindex="-1">${e.name}</h1><p>${e.text}</p>${e.causes.length ? `<div class="why"><b>What tipped it</b>${e.causes.map(w => `<span class="${w.good ? '' : 'bad'}">${w.why}</span>`).join('')}</div>` : ''}</div><div class="story"><h2>How it happened</h2><p>${e.story}</p><ol class="recap">${e.recap.map(r => `<li><div><h3>${r.stage}</h3><p class="does">${r.does}</p></div><div>${r.did.map(t => `<p>${noBreak(t)}</p>`).join('')}${r.hit.map(t => `<p class="hit"><b>Surprise</b> ${noBreak(t)}</p>`).join('')}</div></li>`).join('')}</ol><button id="tofb" class="quiet" type="button">Tell us what you think</button></div></section>`;
+  return `<section class="ending ${has(p) ? '' : 'plain'}">${has(p) ? pic(p, 1200, 900, SCENE_TEXT[p] || '') : ''}<div class="said"><p class="level">${e.level}</p><h1 tabindex="-1">${e.name}</h1><p>${e.text}</p>${e.causes.length ? `<div class="why"><b>What tipped it</b>${e.causes.map(w => `<span class="${w.good ? '' : 'bad'}">${w.why}</span>`).join('')}</div>` : ''}${g.friend ? `<p><b>${g.friend.end === e.id ? `You and your friend both got “${e.name}”.` : `Your friend got “${endName(g.friend.end)}”. You got “${e.name}”.`}</b></p>` : ''}<div class="row share"><button id="share" type="button">Share my ending</button><button id="dare" class="quiet" type="button">Challenge a friend</button></div><div id="sharebox" class="sharebox" hidden><label for="sharetext"></label><textarea id="sharetext" rows="4" readonly></textarea><div class="row"><button id="sharecopy" type="button">Copy</button><a id="sharepic" class="button quiet" download="my-goose-ending.jpg" hidden>Save the picture</a></div></div></div><div class="story"><h2>How it happened</h2><p>${e.story}</p><ol class="recap">${e.recap.map(r => `<li><div><h3>${r.stage}</h3><p class="does">${r.does}</p></div><div>${r.did.map(t => `<p>${noBreak(t)}</p>`).join('')}${r.hit.map(t => `<p class="hit"><b>Surprise</b> ${noBreak(t)}</p>`).join('')}</div></li>`).join('')}</ol><button id="tofb" class="quiet" type="button">Tell us what you think</button></div></section>`;
 }
 function results() {
   top_.hidden = true;
@@ -207,9 +223,10 @@ function results() {
   <section class="talk"><h2>Talk about it</h2><ol>${talk.map(t => `<li>${t}</li>`).join('')}</ol></section>
   <div class="row"><button id="re" type="button">Play again</button><button id="copy" class="quiet" type="button">Copy my results</button></div>
   ${g.coded ? `<p>Your class code was “${esc(g.code)}”.</p>` : ''}
-  <details><summary>What this game records</summary><p style="margin-top:8px;max-width:64ch">When you play, the game sends your choices, your ending, how long you took, how far you got, whether you’re on a phone, tablet or computer, and anything you write in the feedback box. They go to a private Google Sheet, which helps improve the game. It never sends your name, your email or your class code.</p></details>
+  <details><summary>What this game records</summary><p style="margin-top:8px;max-width:64ch">When you play, the game sends your choices, your ending, how long you took, how far you got, whether you’re on a phone, tablet or computer, whether you came from a friend’s challenge, whether you tapped a share button, and anything you write in the feedback box. They go to a private Google Sheet, which helps improve the game. It never sends your name, your email or your class code.</p></details>
   <details><summary>What’s real and what’s made up</summary><p style="margin-top:8px;max-width:64ch">Larkwell, the other phones, the manufacturers, the people, and every cost, date and score are invented. The kilograms are rough game numbers, shaped to match the pattern in real phone studies. The “This really happened” notes are true, and each one links to where it was reported. These facts are real too:</p><ul>${SOURCES.map(([a, b, u]) => `<li>${a}: <a href="${u}" target="_blank" rel="noopener">${b}</a></li>`).join('')}</ul></details></div>`;
   $('#re').onclick = restart;
+  sharing();
   $('#tofb').onclick = () => { $('.feedback').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); (Counter.said() ? $('#fbs') : $('#fbt')).focus({ preventScroll: true }); };
   const thanks = () => { $('#fb').hidden = true; $('#fbs').textContent = 'Thank you. Your feedback has been sent.'; };
   if (Counter.said()) thanks();
@@ -224,6 +241,34 @@ function results() {
     b.disabled = false; b.textContent = 'Try again'; note.textContent = 'That didn’t send. Your words are still here, so check your connection and try again.';
   };
   $('#copy').onclick = async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(summary()); b.textContent = 'Copied'; } catch { b.textContent = 'Copying is blocked here'; } };
+}
+/* a picture to share: the ending card's picture with the result written under it, drawn on this device */
+async function sharePicture(e) {
+  const img = new Image(); img.src = src('end-' + e.id); await img.decode();
+  await Promise.all([document.fonts.load('700 76px Gabarito'), document.fonts.load('500 34px Figtree')]);
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 1200; c.height = 1140;
+  x.fillStyle = '#ffcb2e'; x.fillRect(0, 0, 1200, 1140); x.drawImage(img, 0, 0, 1200, 900); x.fillStyle = '#2b2427'; x.fillRect(0, 900, 1200, 5);
+  x.font = '500 34px Figtree, sans-serif'; x.fillText('I tried to make a green phone, and I got:', 48, 962);
+  x.font = '700 76px Gabarito, sans-serif'; x.fillText(e.name, 46, 1040);
+  x.font = '500 30px Figtree, sans-serif'; x.fillText('Play The Goose: ' + SITE.replace(/^https:..|.$/g, ''), 48, 1098);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', .9));
+}
+function sharing() {
+  const e = R.ending, box = $('#sharebox'), area = $('#sharetext'), save_ = $('#sharepic'); let shot = null;
+  // made ahead of time, because phones only open the share menu straight after a tap
+  sharePicture(e).then(b => { if (!b || !box.isConnected) return; shot = new File([b], 'my-goose-ending.jpg', { type: 'image/jpeg' }); save_.href = URL.createObjectURL(b); }).catch(() => {});
+  const phone = !!navigator.share && matchMedia('(pointer:coarse)').matches;
+  const open = (kind, text) => { box.hidden = false; $('.sharebox label').textContent = kind === 'share' ? 'Copy this into a message or a post:' : 'Send this to a friend. The link gives them your surprises:'; area.value = text; $('#sharecopy').textContent = 'Copy'; save_.hidden = kind !== 'share' || !save_.href; area.style.height = 'auto'; area.style.height = area.scrollHeight + 6 + 'px'; box.scrollIntoView({ block: 'nearest' }); };
+  const send = async (kind, line, link, files) => {
+    Counter.tap(kind, record('Finished'));
+    if (!phone) return open(kind, line + ' ' + link);
+    // with a picture, many apps drop a separate link, so it goes in the text
+    const all = { files, text: line + ' ' + link }, rich = files && navigator.canShare && navigator.canShare(all);
+    try { await navigator.share(rich ? all : { text: line, url: link }); } catch (err) { if (err.name !== 'AbortError') open(kind, line + ' ' + link); }
+  };
+  $('#share').onclick = () => send('share', `I tried to make a green phone and got “${e.name}”. What would you get?`, SITE, shot && [shot]);
+  $('#dare').onclick = () => send('challenge', `I tried to make a green phone and got “${e.name}”. Can you ${e.id === 'golden' ? 'match it' : 'do better'} with the same surprises?`, challengeLink());
+  $('#sharecopy').onclick = async ev => { const b = ev.currentTarget; area.select(); let ok = false; try { await navigator.clipboard.writeText(area.value); ok = true; } catch { try { ok = document.execCommand('copy'); } catch {} } b.textContent = ok ? 'Copied' : 'Press and hold the text to copy it'; };
 }
 function summary() {
   return ['The Goose: my results' + (g.coded ? ` (class code ${g.code})` : ''), `My ending: ${R.ending.name} (${R.ending.level.toLowerCase()})`, '', R.ending.story, '', ...R.ending.recap.map(r => `${r.stage}: ${[...r.did, ...r.hit].join(' ')}`), '', ...R.rows.map(r => `${r.name}: ${r.word}`), '', `${R.sold} of 10 shoppers bought a Goose at $${R.m.price}`, `Sticker verdict: ${VERDICT[R.verdict.key]}`].join('\n');
@@ -260,7 +305,9 @@ function go(first) {
   if (first === true) return;
   save(); scrollTo(0, 0); $('h1').focus({ preventScroll: true });
 }
-const boot = s => { let kept = null; try { kept = JSON.parse(localStorage.getItem(KEY)); } catch {} load(s && s.phase ? s : kept); go(true); };
+const boot = s => { let kept = null; try { kept = JSON.parse(localStorage.getItem(KEY)); } catch {} const old = s && s.phase ? s : kept; load(old); readDare();
+  if (dare) { if (g && phase !== 'results') paused = old; phase = 'title'; g = null; picks = []; last = null; }
+  go(true); };
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(state);
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);

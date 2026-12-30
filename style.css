@@ -263,3 +263,11 @@ dialog .row{margin-top:18px}
 /* on phones the decision blocks get their own full-width line */
 @media(max-width:599px) and (min-height:481px){#top>div:first-child{flex-wrap:wrap;gap:0 16px;padding-bottom:9px}#top .chain{order:3;flex:1 0 100%}#top #again{margin-left:auto}}
 @media(max-width:380px){#top>.meters{gap:10px}.meter{flex:1 1 auto;font-size:13px}}
+/* sharing, beside the ending */
+.share{margin-top:4px;gap:10px}
+.sharebox{display:grid;gap:10px;background:var(--white);border:var(--line);border-radius:18px;padding:14px}
+.sharebox label{font-weight:600}
+.sharebox textarea{font:500 16px/1.4 Figtree,system-ui,sans-serif;width:100%;border:2px solid var(--ink);border-radius:12px;background:var(--cream);color:var(--ink);padding:10px 12px;resize:none;overflow-wrap:anywhere}
+a.button{display:inline-flex;align-items:center;font:600 19px/1.1 Gabarito,system-ui,sans-serif;min-height:52px;padding:12px 28px;border-radius:26px;color:var(--ink);text-decoration:none;box-shadow:inset 0 0 0 2px var(--ink)}
+.dare{max-width:46ch}
+@media(max-width:599px){.share button{flex:1 1 100%}.sharebox .row>*{flex:1 1 100%;justify-content:center}}

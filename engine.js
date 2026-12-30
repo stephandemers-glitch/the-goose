@@ -25,7 +25,10 @@ function drawEvent(g, slot) {
   const used = g.events.map(id => EVENTS.find(e => e.id === id).type);
   const slow = g.events.filter(id => SLOW.includes(id)).length;
   const pool = EVENTS.filter(e => e.slots.includes(slot) && !used.includes(e.type) && !(slow >= 2 && SLOW.includes(e.id)) && (g.coded ? e.always : e.always || e.when(g)));
-  const e = pool[Math.floor(dice(g.seed + slot * 7919)() * pool.length)];
+  // a friend's challenge brings that player's surprises, unless this player's choices make one impossible
+  const same = EVENTS.find(e => g.friend && e.id === g.friend.events[slot - 1]);
+  const fits = same && same.slots.includes(slot) && !used.includes(same.type) && !(slow >= 2 && SLOW.includes(same.id)) && (same.always || same.when(g));
+  const e = fits ? same : pool[Math.floor(dice(g.seed + slot * 7919)() * pool.length)];
   g.events[slot - 1] = e.id;
   return e;
 }
