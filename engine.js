@@ -109,7 +109,7 @@ function compare(a, b) {
   if (Math.abs(d('l')) >= .25) out.push(['Looks', size(d('l'), 2) + (d('l') > 0 ? 'better' : 'worse'), d('l') > 0]);
   const dd = daysLeft(b.w) - daysLeft(a.w); if (dd) out.push(['Schedule', `${nDays(Math.abs(dd))} ${dd < 0 ? 'lost' : 'gained'}`, dd > 0]);
   if (dc) out.push(['Cost', `$${Math.abs(dc)} ${dc > 0 ? 'more' : 'less'}`, dc < 0]);
-  if (Math.abs(d('perYear')) >= .1) out.push(['Emissions', size(d('perYear'), 1.6) + (d('perYear') < 0 ? 'lower' : 'higher'), d('perYear') < 0]);
+  if (Math.abs(d('perYear')) >= .05) out.push(['Emissions', size(d('perYear'), 1.6) + (d('perYear') < 0 ? 'lower' : 'higher'), d('perYear') < 0]);
   if (Math.abs(d('t')) >= .25) out.push(['Waste', size(d('t'), 1.5) + (d('t') > 0 ? 'less' : 'more'), d('t') > 0]);
   if (Math.abs(d('p')) >= .25) out.push(['People', size(d('p'), 2) + (d('p') > 0 ? 'better' : 'worse'), d('p') > 0]);
   return out;

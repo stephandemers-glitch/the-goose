@@ -78,14 +78,14 @@ const DECISIONS = [
   text: 'Someone will drop this phone. Someone will need a new battery. How it closes decides what happens next.',
   quotes: [['meilin', 'A goose does not have a battery door.'], ['ines', 'Glue is just a decision not to come back.'], ['mateo', 'Does it really survive a toilet? Asking for me.']],
   options: [
-  { id: 'sealed', name: 'Sealed', plain: 'Glued shut', up: 'Fully waterproof, thinnest and quickest to build', down: 'A new battery takes heat, special tools and patience',
-    fx: g => [['f', 3, 'fully waterproof'], ['l', 3.5, 'slim, with nothing showing'], ['t', -1.5, 'glued shut, so parts are hard to save']],
-    after: 'The Goose is sleek, waterproof and on schedule. Ines quietly puts a Hummingbird on your desk. It was glued shut in 2008 and died with its battery.', say: ['meilin', 'Finally. A bird with no seams.'] },
+  { id: 'sealed', name: 'Sealed', plain: 'Glued shut', up: 'Best at keeping water out, thinnest and quickest to build', down: 'A new battery takes heat, special tools and patience',
+    fx: g => [['f', 3, 'survives a drop in the toilet'], ['l', 3.5, 'slim, with nothing showing'], ['t', -1.5, 'glued shut, so parts are hard to save']],
+    after: 'The Goose is sleek, sealed and on schedule. Ines quietly puts a Hummingbird on your desk. It was glued shut in 2008 and died with its battery.', say: ['meilin', 'Finally. A bird with no seams.'] },
   { id: 'screwed', name: 'Screws', plain: 'And a rubber seal', up: 'Anyone with a screwdriver can fix it', down: 'Handles rain, not a toilet. Thicker, and adds three weeks',
     fx: g => [['f', .5, 'fine in the rain'], ['l', -.3, 'thicker, with screws showing'], ['w', -3, 'building with screws took longer'], ['c', 2, 'screws and seals'], ['y', .5, 'opens with a screwdriver'], ['t', 1.5, 'comes apart easily']],
     after: 'Four screws, right there on the back. Ines has asked to keep the first one. Meilin has asked if they could be smaller.', say: ['ines', 'Look at that. It wants to be fixed.'] },
-  { id: 'pulltab', name: 'Pull-tab', plain: 'Rubber seal, peel-away battery glue', up: 'Waterproof, and a trained repairer can open it', down: 'Costs the most, and Larkwell has never made one',
-    fx: g => { const x = [['f', 3, 'fully waterproof'], ['l', 2, 'neat, if a little thicker'], ['w', -1, 'a new kind of seal to learn'], ['c', 7, 'the pull-tab design'], ['y', .4, 'a repairer can open it'], ['t', 1, 'the battery peels out']];
+  { id: 'pulltab', name: 'Pull-tab', plain: 'Rubber seal, peel-away battery glue', up: 'Keeps water out, and a trained repairer can open it', down: 'Costs the most, and Larkwell has never made one',
+    fx: g => { const x = [['f', 3, 'survives a drop in the toilet'], ['l', 2, 'neat, if a little thicker'], ['w', -1, 'a new kind of seal to learn'], ['c', 7, 'the pull-tab design'], ['y', .4, 'a repairer can open it'], ['t', 1, 'the battery peels out']];
       if (g.luck < .5) x.push(['w', -1, 'the first pull-tab test failed'], ['c', 1, 'a second round of tests']); return x; },
     after: g => g.luck < .5 ? 'The first test unit opens beautifully. Then it opens by itself, in a sink. The second one works.' : 'The first test unit survives the sink on the first try. Nobody at Larkwell knows how to react.', say: ['farah', 'Clever. Clever is rarely cheap.'] }
   ] },
@@ -156,7 +156,7 @@ const DECISIONS = [
     after: 'Parts are a short trip away, and Farah nearly smiles. You join the queue for a good factory.', say: ['arjun', 'Better score. Still not a visit.'] },
   { id: 'malaysia', name: 'Malaysia', plain: 'Labor score 5', up: 'Excellent with chips, the hardest part of a phone', down: 'Farthest from customers, with less experience of whole phones',
     fx: g => [['f', .3, 'excellent chip work'], ['p', -1.3, 'risks for migrant workers in Malaysia'], ['w', -.5, 'other parts had to be shipped in'], ['c', 2, 'more parts shipped in'], ['ks', .5, 'the longest trip to customers']],
-    after: 'The chips will be superb. Everything around the chips will take a little longer.', say: ['arjun', 'Many workers there paid someone just to get the job. We should ask about that.'] },
+    after: 'The chips will be superb. Everything around the chips will take a little longer.', say: ['arjun', 'Many migrant workers there go into debt just to get the job. We should ask about that.'] },
   { id: 'mexico', name: 'Mexico', plain: 'Labor score 3', up: 'Fastest to customers. Heavy parts are made nearby, and phones leave by truck', down: 'Chips, screens and most small parts still come from Asia. Costs more, with less phone experience',
     fx: g => [['f', -.3, 'a team newer to phones'], ['p', .8, 'somewhat better protection for workers in Mexico'], ['w', 1, 'heavy parts and trucks close to home'], ['c', 6, 'building in Mexico with parts from Asia'], ['r', .5, 'built closer to home']],
     after: 'Margaux tells a reporter it is “practically local”. By weight, she’s nearly right. By number of parts, most of the phone is still on the other side of the Pacific.', say: ['margaux', 'Just down the road!'] }
@@ -180,36 +180,36 @@ const DECISIONS = [
 
 { id: 'case', no: 6, stage: 2, team: 'materials engineering, with sourcing', scene: 'scene-4-materials', short: 'What the case is made of',
   title: 'How much of the case is recycled?',
-  text: 'Recycled aluminum takes about 95% less energy to make than new. It is also harder to buy, and never quite the same color twice.',
+  text: 'The Goose has a plastic shell on an aluminum frame, and both can be recycled material. Recycled aluminum takes about 95% less energy to make than new, but it’s harder to buy. Recycled plastic is made from old things of every color, so a pale color like cream is hard to match.',
   quotes: [['arjun', 'It’s a real reduction. It’s also only the case, so let’s not get carried away.'], ['meilin', 'Larkwell cream has been the same cream since 1952.'], ['farah', 'I’d like a price that’s the same on Tuesday as it was on Monday.']],
   options: [
-  { id: 'new', name: 'All new', plain: 'No recycled metal', up: 'Perfect color every time, and easy to buy', down: 'Highest emissions, and awkward next to the CEO’s promise',
-    fx: g => [['l', .7, 'perfect Larkwell cream'], ['r', -.5, 'nothing recycled in a “green” phone'], ['t', -.3, 'all new metal']],
-    after: 'Every sample is flawless. Arjun asks what he should tell people. Meilin suggests “It’s cream.”', say: ['arjun', 'Greenest product ever. All new metal. I’ll just stand here.'] },
+  { id: 'new', name: 'All new', plain: 'Nothing recycled', up: 'Perfect color every time, and easy to buy', down: 'More emissions, and awkward next to the CEO’s promise',
+    fx: g => [['l', .7, 'perfect Larkwell cream'], ['r', -.5, 'nothing recycled in a “green” phone'], ['t', -.3, 'all new material']],
+    after: 'Every sample is flawless. Arjun asks what he should tell people. Meilin suggests “It’s cream.”', say: ['arjun', 'Greenest product ever. Nothing recycled. I’ll just stand here.'] },
   { id: 'half', name: 'Half recycled', plain: 'A bit of both', up: 'Lower emissions, with small color shifts', down: 'Costs a little more. People will ask “why only half?”',
-    fx: g => [['km', -1.5, 'a half recycled case'], ['c', 1, 'recycled metal'], ['t', .5, 'recycled metal in the case'], ['share', 50]],
+    fx: g => [['km', -.3, 'a half recycled case'], ['c', 1, 'recycled metal and plastic'], ['t', .5, 'recycled material in the case'], ['share', 50]],
     after: 'Half it is. Then the samples land on your desk.', say: ['chidinma', 'Half full. We’re saying half full.'] },
-  { id: 'max', name: 'As much as possible', plain: 'About 90% recycled', up: 'Lowest emissions and the strongest story', down: 'Color varies, supply is tight, and the price jumps around',
-    fx: g => [['km', -2.8, 'a mostly recycled case'], ['c', 4, 'scarce recycled metal'], ['w', -.5, 'waiting for recycled metal'], ['t', 1, 'recycled metal in the case'], ['r', .5, 'a serious go at recycling'], ['share', 90]],
+  { id: 'max', name: 'As much as possible', plain: 'About 90% recycled', up: 'The biggest cut in the case’s emissions, and the strongest story', down: 'Color varies, supply is tight, and the price jumps around',
+    fx: g => [['km', -.5, 'a mostly recycled case'], ['c', 4, 'scarce recycled metal and plastic'], ['w', -.5, 'waiting for recycled material'], ['t', 1, 'recycled material in the case'], ['r', .5, 'a serious go at recycling'], ['share', 90]],
     after: 'Farah watches the price of scrap metal the way other people watch football. Then the samples arrive.', say: ['arjun', 'Now that is a number I can print.'] }
   ] },
 
 { id: 'color', no: 6, stage: 2, team: 'quality, with design', round: 'Round two', scene: 'scene-4-materials', short: 'What to do about the color', when: g => g.pick.case !== 'new',
   title: 'The famous cream comes back in three shades. Now what?',
-  text: 'All three work exactly the same. They just don’t match.',
+  text: 'It’s the recycled plastic. Last month it was radios and bottles of every color. All three shells work exactly the same. They just don’t match.',
   quotes: [['meilin', 'This one is cream. This one is oatmeal. This one is a wet dog.'], ['chidinma', 'What if no two Geese are alike? I can sell that.'], ['farah', 'Sorting adds two dollars a phone. I’m only saying it once.']],
   options: [
   { id: 'embrace', name: 'Embrace it', plain: 'Sell it as a feature', up: 'Cheap, and nothing gets thrown away', down: 'Some buyers will send theirs back',
     fx: g => [['l', -1.3, 'three shades of “unique”'], ['t', .3, 'nothing rejected for its color']],
     after: 'No two Geese are alike. Chidinma has it on a mug by lunchtime. Meilin has asked for a moment alone with the oatmeal one.', say: ['chidinma', 'It’s not a flaw. It’s plumage.'] },
   { id: 'sort', name: 'Pay to sort', plain: 'Match every case by hand', up: 'Consistent color', down: 'About $2 more a phone, and rejected cases go to waste',
-    fx: g => [['c', 2, 'sorting for color'], ['t', -1, 'cases rejected for their color'], ['km', .4, 'cases made twice']],
+    fx: g => [['c', 2, 'sorting for color'], ['t', -1, 'cases rejected for their color'], ['km', .1, 'cases made twice']],
     after: 'The Geese match. So does the growing pile of Geese that don’t.', say: ['farah', 'I said it once.'] },
-  { id: 'paint', name: 'Paint over it', plain: 'One coat of Larkwell cream', up: 'Perfect color', down: 'Paint makes the case harder to recycle later',
+  { id: 'paint', name: 'Paint over it', plain: 'One coat of Larkwell cream', up: 'Perfect color', down: 'Painted plastic is harder to recycle later',
     fx: g => [['c', 1.5, 'a coat of paint'], ['l', .5, 'perfect Larkwell cream'], ['t', -1.2, 'paint that spoils the recycling']],
-    after: 'It looks perfect. Efua calls to ask what is in the paint.', say: ['efua', 'So you recycled it once. And now nobody can again.'] },
-  { id: 'blend', name: 'Blend in new metal', plain: 'Dilute the problem', up: 'Closer color, no paint', down: 'The recycled share drops',
-    fx: g => [['l', -.3, 'very nearly cream'], ['km', .7, 'new metal blended back in'], ['c', .5, 'extra blending'], ['share', g.pick.case === 'half' ? 35 : 60]],
+    after: 'It looks perfect. Efua calls to ask what is in the paint.', say: ['efua', 'So you recycled it once, and made it harder to do twice.'] },
+  { id: 'blend', name: 'Blend in new plastic', plain: 'Dilute the problem', up: 'Closer color, no paint', down: 'The recycled share drops',
+    fx: g => [['l', -.3, 'very nearly cream'], ['km', .15, 'new plastic blended back in'], ['c', .5, 'extra blending'], ['share', g.pick.case === 'half' ? 35 : 60]],
     after: g => `The color is close enough for most people, and Meilin is not most people. Your recycled share is now ${g.pick.case === 'half' ? 35 : 60}%.`, say: ['arjun', 'Please tell marketing the number changed. Please tell them twice.'] }
   ] },
 
@@ -221,7 +221,7 @@ const DECISIONS = [
   options: [
   { id: 'air', name: 'Air', plain: 'Everything flies', up: 'Arrives in days, so a late problem is still fixable', down: 'Highest cost, and by far the highest emissions',
     fx: g => [['c', inMexico(g) ? 4.5 : 9, inMexico(g) ? 'flying in the parts' : 'flying everything'], ['ks', inMexico(g) ? 2.3 : 5, inMexico(g) ? 'flying in the parts' : 'flying everything'], ...(g.pick.pack === 'showbox' && !inMexico(g) ? [['c', 1.5, 'flying big boxes full of air'], ['ks', 1, 'flying big boxes full of air'], ['echo', 'pack', 'made every flight carry a lot of air']] : [])],
-    after: g => inMexico(g) ? 'It’s fast, and only the lighter half is flying. The heavy parts are coming up the road in a truck.' : 'It’s fast. For a phone this size, the flight now causes more emissions than the recycled case could ever save.', say: ['farah', 'That was the sound of money taking off.'] },
+    after: g => inMexico(g) ? 'It’s fast, and only the lighter half is flying. The heavy parts are coming up the road in a truck.' : 'It’s fast. For a phone this size, flying causes far more emissions than a recycled case can save.', say: ['farah', 'That was the sound of money taking off.'] },
   { id: 'ocean', name: 'Ocean', plain: 'Everything sails', up: 'Cheapest, with the lowest emissions', down: g => inMexico(g) ? 'Seven weeks before the factory can start. Few launches can wait that long' : 'Takes seven weeks with ports and customs. Few launches can wait that long',
     fx: g => [['c', inMexico(g) ? .5 : 1, 'ocean freight'], ['w', -7, 'weeks at sea'], ['ks', inMexico(g) ? .3 : .2, 'a slow boat']],
     after: g => inMexico(g) ? 'The chips and screens are going to sea. The factory has the heavy parts, a clean floor and nothing to do until they land.' : 'The Geese are going to sea. Nobody can change anything now, which makes several people want to change something.', say: ['arjun', 'I love the boat. I’m worried about the calendar.'] },
@@ -259,7 +259,7 @@ const DECISIONS = [
   { id: 'nobody', name: 'Nobody', plain: 'Swap it for a new one', up: 'Fastest for customers, and simple to run', down: 'The most waste, and the most new phones made',
     fx: g => [['c', 4, 'free replacement phones'], ['f', .7, 'instant swaps'], ['km', 5, 'extra phones made for swaps'], ['t', -2.3, 'broken phones swapped, not fixed']],
     after: 'Crack your screen, get a new Goose by Thursday. Customers love it. Efua rents a second shed.', say: ['efua', 'This one has a scratch. Just a scratch.'] },
-  { id: 'local', name: 'Local repair shops', plain: 'With parts and manuals', up: 'Close by, supports local jobs, keeps phones going longest', down: 'You lose control and repair income, and some repairs go wrong',
+  { id: 'local', name: 'Local repair shops', plain: 'With parts and manuals', up: 'Close by, supports local jobs, and helps phones last longer', down: 'You lose control and repair income, and some repairs go wrong',
     fx: g => [['c', sealed(g) ? 3.5 : 2, 'parts and manuals for local shops'], ['y', sealed(g) ? .5 : 1.2, 'local repairs'], ['t', sealed(g) ? .5 : 1.5, 'local repairs'], ['p', .5, 'work for local repair shops'], ['f', -.4, 'the odd repair gone wrong'], ['r', .5, 'manuals anyone can read'], ...(sealed(g) ? [['echo', 'build', 'left local shops with a phone they can barely open']] : [])],
     after: g => sealed(g) ? 'Manuals go out to 2,000 shops. Page one is about heat guns. So are pages two to nine.' : 'Manuals go out to 2,000 shops. Within a week, someone has fixed one with a butter knife and posted the video.', say: ['ines', 'Welcome to the bench, everybody.'] }
   ] },
@@ -376,8 +376,8 @@ const EVENTS = [
   hard: g => g.pick.freight === 'ocean', hardText: 'Everything you have is on that ship.', softText: 'Your first batch flew, so only the rest is on that ship.', echo: ['freight', 'put every phone behind a blocked canal'],
   quotes: [['arjun', 'I still love the boat. The boat is on a journey.'], ['margaux', 'Can it be on a shorter journey?']],
   options: [
-  { id: 'long', name: 'Sail the long way', up: 'Cheap, and still far cleaner than flying', down: g => g.pick.freight === 'ocean' ? 'About ten days, and a little more fuel' : 'About five days, and a little more fuel', fx: (g, h) => [['w', h ? -10 / 7 : -5 / 7, 'sailing the long way round'], ['ks', h ? .2 : .1, 'sailing the long way round']], after: 'The ship goes around. The captain sends a postcard from somewhere that wasn’t on the plan.' },
-  { id: 'trucks', name: 'Unload early and use trucks', up: 'Saves about half the delay', down: 'Costs more, with more emissions than the boat', fx: (g, h) => [['w', h ? -5 / 7 : -2 / 7, 'swapping a ship for trucks'], ['c', h ? 3 : 2, 'trucks across the country'], ['ks', h ? .8 : .4, 'trucks across the country']], after: 'A long line of trucks sets off from the near coast. One of them honks. A thousand boxes honk back.' }] },
+  { id: 'long', name: 'Sail the long way', up: 'Cheap, and still far cleaner than flying', down: g => g.pick.freight === 'ocean' ? 'About ten days, and a little more fuel' : 'About five days, and a little more fuel', fx: (g, h) => [['w', h ? -10 / 7 : -5 / 7, 'sailing the long way round'], ['ks', h ? .1 : .05, 'sailing the long way round']], after: 'The ship goes around. The captain sends a postcard from somewhere that wasn’t on the plan.' },
+  { id: 'trucks', name: 'Unload early and use trucks', up: 'Saves about half the delay', down: 'Costs more, with more emissions than the boat', fx: (g, h) => [['w', h ? -5 / 7 : -2 / 7, 'swapping a ship for trucks'], ['c', h ? 3 : 2, 'trucks across the country'], ['ks', h ? .2 : .1, 'trucks across the country']], after: 'A long line of trucks sets off from the near coast. One of them honks. A thousand boxes honk back.' }] },
 
 { id: 'cert', type: 'timeline', slots: [1, 2], always: true, title: 'Failed the safety test',
   text: 'Every phone needs a safety certificate before it can be sold. The Goose has just failed the test. It got a little too warm while charging, and it honked at the inspector.',
@@ -408,7 +408,7 @@ const EVENTS = [
   quotes: [['farah', 'It is Tuesday. The price is not the same as Monday.'], ['arjun', 'We wanted everyone to use it. Now everyone is using it.']],
   options: [
   { id: 'pay', name: 'Pay more', up: 'Keeps your recycled share', down: 'Costs more for the same case', fx: (g, h) => [['c', h ? 5 : 2.5, 'outbidding Pomme for scrap']], after: 'You win a warehouse of old window frames at auction. It feels better than it should.' },
-  { id: 'lower', name: 'Use less of it', up: 'Avoids the worst of the price', down: 'New metal costs more too, and you’ll have a smaller number to talk about', fx: (g, h) => [['c', h ? 1.5 : 1, 'scarce new aluminum'], ['km', h ? 1.4 : .8, 'less recycled metal'], ['share', h ? 45 : 25]], after: (g, h) => `Your recycled share is now ${h ? 45 : 25}%. Arjun changes the number on nine slides. Marketing has 40 slides.` }] },
+  { id: 'lower', name: 'Use less of it', up: 'Avoids the worst of the price', down: 'New metal costs more too, and you’ll have a smaller number to talk about', fx: (g, h) => [['c', h ? 1.5 : 1, 'scarce new aluminum'], ['km', h ? .25 : .15, 'less recycled metal'], ['share', h ? 45 : 25]], after: (g, h) => `Your recycled share is now ${h ? 45 : 25}%. Arjun changes the number on nine slides. Marketing has 40 slides.` }] },
 { id: 'mine', type: 'materials', slots: [1, 2], always: true, title: 'The mine',
   text: 'A reporter has traced the metal in your batteries to a mine where children work.',
   hard: g => g.pick.maker !== 'fern', hardText: 'Nobody had checked who supplies your suppliers.', softText: 'Fernlight publishes its suppliers, which is how the reporter found it. It’s also how you can act quickly.',
@@ -529,7 +529,7 @@ const EVENTS = [
   hard: () => false, hardText: '', softText: 'New rules on green claims are coming, and someone else will read the paperwork too.',
   quotes: [['arjun', 'What happens to the trees in 2029?'], ['margaux', 'I assume they’ll be promoted.']],
   options: [
-  { id: 'drop', name: 'Drop it and fix the factory', up: 'A real cut in emissions, and more trust', down: 'Costs money, and gives you no easy slogan', fx: (g, h) => [['c', 2, 'cleaner machines at the factory'], ['km', -1.5, 'cleaner machines at the factory'], ['r', .7, 'dropping the rented forest'], ['flag', 'noforest']], after: 'The money goes on cleaner machines. They’re gray and they hum. Nobody will ever put them on a poster.' },
+  { id: 'drop', name: 'Drop it and help the chip factory use clean power', up: 'A real cut in emissions, and more trust', down: 'Costs money, and gives you no easy slogan', fx: (g, h) => [['c', 2, 'clean power for the chip factory'], ['km', -1.5, 'clean power for the chip factory'], ['r', .7, 'dropping the rented forest'], ['flag', 'noforest']], after: 'The money goes on clean power for the factory that makes your chips, because chips cause more emissions than any other part. The new equipment is gray and it hums. Nobody will ever put it on a poster.' },
   { id: 'keep', name: 'Keep the forest and the slogan', up: 'Cheap, and it looks great', down: 'You’re hoping nobody reads page nine', fx: (g, h) => [['c', .5, 'renting a forest'], ['l', .4, 'a forest on the poster'], ['r', -1.6, 'a rented forest'], ['flag', 'forest']], after: 'The poster is beautiful. Somebody reads page nine by lunchtime.' }] },
 { id: 'takeback', type: 'regulation', slots: [3], always: true, title: 'You made it, you take it',
   text: 'Under a new law, makers must pay for collecting old phones.',
@@ -601,7 +601,7 @@ function judgeClaim(g, m) {
       if (e || t) return V('vague', `${e ? 'Emissions look good, but waste doesn’t' : 'Waste looks good, but emissions don’t'}. Greener than what, exactly?`);
       return V('false', 'Neither emissions nor waste beat the last Larkwell product. The last one composted itself, so the bar was low.'); }
     case 'recycled':
-      if (!g.share) return V('false', 'There’s no recycled metal in it at all.');
+      if (!g.share) return V('false', 'There’s nothing recycled in it at all.');
       if (g.share < 50) return V('vague', `The case is ${g.share}% recycled, and the case is a small part of the phone. “Made with” is doing a lot of work.`);
       return V('tiny', `The case really is ${g.share}% recycled. But the case is a small part of the phone. Most of the emissions come from the chips and screen.`);
     case 'energy':
@@ -697,7 +697,7 @@ const TALE = {
     detour: { long: 'A canal closed, and your ship sailed the long way round.', trucks: 'A canal closed, so you unloaded early and sent trucks.' },
     empty: { back: 'A new delivery company left the shops empty, and you paid the old one to come back.', sorry: 'A new delivery company left the shops empty, and you said sorry and sorted it out.' },
     clock: { fly: 'A new tax was coming, and you flew phones in to beat it.', land: 'A new tax was coming, and you let the boat land and paid it.' },
-    forest: { drop: 'Margaux rented a forest, and you spent the money on the factory instead.', keep: 'Margaux rented a forest, and you kept the slogan that came with it.' },
+    forest: { drop: 'Margaux rented a forest, and you spent the money on clean power for the chip factory instead.', keep: 'Margaux rented a forest, and you kept the slogan that came with it.' },
     chips: { pay: 'Chips ran short, and you outbid a poem to get the good ones.', older: 'Chips ran short, and you settled for an older one.' },
     rush: { pay: 'Metal ran short, and you paid more to keep your share.', lower: 'Metal ran short, so you used less of it.' },
     mine: { leave: 'A reporter found children working in a mine that supplied you, and you left it.', stay: 'A reporter found children working in a mine that supplied you, and you stayed and paid for change.' },
@@ -732,7 +732,7 @@ const FINALE = [
   ['efua', g => g.pick.cable === 'gaggle', 'Someone asked me for a Gaggle wire today. I had four hundred.'],
   ['efua', g => g.pick.cable === 'usbc', 'Your old Gaggle wires are here. All of them, I think.'],
   ['linh', g => g.v.soldOut, 'You sold more than we could build. I did say. It was laminated.'],
-  ['linh', g => g.pick.maker === 'fern', 'My line has a second line now. We’re calling it Goose.'],
+  ['linh', g => g.pick.maker === 'fern', 'You were our first big customer. We wrote down everything we learned. It’s laminated.'],
   ['rick', g => g.pick.maker === 'bargain', 'So, round two? Same price. Don’t ask how.'],
   ['weiming', g => g.pick.maker === 'grand', 'Zero defects. You may put that on a sticker.'],
   ['farah', g => g.v.cost > COST_TARGET, 'It cost more than I asked. I notice you noticed.'],
@@ -768,10 +768,18 @@ const SCENE_TEXT = {
 
 const SOURCES = [
   ['Labor scores', '2026 ITUC Global Rights Index', 'https://www.uniontounion.org/sites/default/files/2026-05/EN.%20ITUC%20Global%20Right%20Index%202026.pdf'],
-  ['Where a phone’s emissions come from, and final assembly at about 1%', 'Fairphone 5 life cycle study', 'https://www.fairphone.com/wp-content/uploads/2024/06/Fairphone5_LCA_Report_2024.pdf'],
+  ['Where a phone’s emissions come from, final assembly at about 1%, and 28% less a year when a phone lasts five years instead of three', 'Fairphone 5 life cycle study', 'https://www.fairphone.com/wp-content/uploads/2024/06/Fairphone5_LCA_Report_2024.pdf'],
   ['Air compared with ocean', 'Fairphone headphones study', 'https://www.fairphone.com/wp-content/uploads/2023/08/20230809_Final_report_Fairphone_Headphones.pdf'],
+  ['Flying a phone compared with a recycled case', 'Fairphone 4 life cycle study', 'https://www.fairphone.com/wp-content/uploads/2022/05/Fairphone_4_LCA.pdf'],
+  ['Air costing 12 to 16 times as much as ocean', 'World Bank', 'https://www.worldbank.org/en/topic/transport/publication/air-freight-study'],
+  ['Weeks at sea, ports included', 'Flexport Ocean Timeliness Indicator', 'https://www.flexport.com/blog/flexport-ocean-timeliness-indicator/'],
   ['Recycled aluminum taking about 95% less energy', 'International Aluminium Institute', 'https://international-aluminium.org/landing/aluminium-recycling-saves-95-of-the-energy-needed-for-primary-aluminium-production/'],
+  ['Scrap aluminum being limited', 'International Aluminium Institute', 'https://alustory.international-aluminium.org/?p=4787'],
+  ['Recycled plastic being hard to match in pale colors', 'Datacolor', 'https://www.datacolor.com/wp-content/uploads/2026/06/Whitepaper-Getting-Color-Right-in-Recycled-Plastics.pdf'],
+  ['Paint making plastic harder to recycle', 'Covestro design guide', 'https://solutions.covestro.com/-/media/covestro/solution-center/brochures/pdf/circular-cmf-guide_en-1.pdf?rev=-1'],
   ['Refurbished phones compared with new', 'ADEME, the French environment agency', 'https://librairie.ademe.fr/dechets-economie-circulaire/5833-assessment-of-the-environmental-impact-of-a-set-of-refurbished-products.html'],
+  ['Second-hand phones replacing some new ones', 'Delft University of Technology', 'https://repository.tudelft.nl/record/uuid:70f7ebb6-d0b8-43d5-9f12-c2aad24ae2ac'],
+  ['Migrant workers in Malaysia going into debt to get jobs', 'International Labour Organization', 'https://www.ilo.org/sites/default/files/2025-06/Final%20ADVANCE%20Study.pdf'],
   ['Europe requiring USB-C on new phones since December 2024', 'European Commission', 'https://commission.europa.eu/news/eu-common-charger-rules-power-all-your-devices-single-charger-2024-12-28_en'],
   ['Plastic wrap not belonging in most home recycling bins', 'US Environmental Protection Agency', 'https://www.epa.gov/recycle/how-do-i-recycle-common-recyclables'],
   ['Seven years of spare parts', 'iFixit on the European rules', 'https://www.ifixit.com/News/111220/ecodesign-for-smartphones-now-in-effect']
