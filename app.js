@@ -113,7 +113,7 @@ function meet() {
   <ul class="shelf">${[[goose(true, {}), 'The Goose', '$399', 'Honks'], [rival('pomme'), 'Pomme 19', '$999', '“Finally. Rounder.”'], [rival('tristella'), 'Tristella Nebula', '$849', 'Has everything. Twice.'], [rival('millet'), 'Millet 15 Lite', '$249', '“Same phone. Less money.”']].map(([p, n, c, l]) => `<li>${p}<b>${n}</b><span class="num">${c}</span><span>${l}</span></li>`).join('')}</ul>
   <div class="two"><div class="panel"><h2>Seven dials, no score</h2><p>You’ll make eleven decisions. After each one, these move. Every choice helps something and hurts something, and some effects only show up later.</p>${dialList(measures(g))}</div>
   <div class="panel"><h2>What’s ahead</h2><p>You’ll follow the supply chain from design to resale. The strip at the top shows where you are, and each decision names the team that usually makes it. Three surprises will interrupt you. At the end, ten shoppers decide what to buy.</p>${quoteList([['margaux', 'I’ve already said it on stage.']])}</div></div>
-  <div class="go"><button id="next" type="button">Open the first folder</button></div></div>`;
+  <div class="go"><button id="next" type="button">Make the first decision</button></div></div>`;
   $('#next').onclick = () => { phase = 'play'; go(); };
 }
 function play() {
@@ -174,9 +174,10 @@ function outcome() {
   $('#next').onclick = () => { phase = current(g) ? 'play' : 'results'; go(); };
 }
 let R = null;
+const noBreak = t => t.replace(/USB-C/g, '<span style="white-space:nowrap">USB-C</span>');
 function endCard(e) {
   const p = 'end-' + e.id;
-  return `<section class="ending ${has(p) ? '' : 'plain'}">${has(p) ? pic(p, 1200, 900, SCENE_TEXT[p] || '') : ''}<div class="said"><p class="level">${e.level}</p><h1 tabindex="-1">${e.name}</h1><p>${e.text}</p>${e.causes.length ? `<div class="why"><b>What tipped it</b>${e.causes.map(w => `<span class="${w.good ? '' : 'bad'}">${w.why}</span>`).join('')}</div>` : ''}</div><div class="story"><h2>How it happened</h2>${e.story.map(p => `<p>${p.replace('USB-C', '<span style="white-space:nowrap">USB-C</span>')}</p>`).join('')}</div></section>`;
+  return `<section class="ending ${has(p) ? '' : 'plain'}">${has(p) ? pic(p, 1200, 900, SCENE_TEXT[p] || '') : ''}<div class="said"><p class="level">${e.level}</p><h1 tabindex="-1">${e.name}</h1><p>${e.text}</p>${e.causes.length ? `<div class="why"><b>What tipped it</b>${e.causes.map(w => `<span class="${w.good ? '' : 'bad'}">${w.why}</span>`).join('')}</div>` : ''}</div><div class="story"><h2>How it happened</h2><p>${e.story}</p><ol class="recap">${e.recap.map(r => `<li><div><h3>${r.stage}</h3><p class="does">${r.does}</p></div><div>${r.did.map(t => `<p>${noBreak(t)}</p>`).join('')}${r.hit.map(t => `<p class="hit"><b>Surprise</b> ${noBreak(t)}</p>`).join('')}</div></li>`).join('')}</ol><button id="tofb" class="quiet" type="button">Tell us what you think</button></div></section>`;
 }
 function results() {
   top_.hidden = true;
@@ -201,14 +202,14 @@ function results() {
   ${quoteList(R.cast).replace('three', 'two-up')}
   <section class="panel feedback"><h2>What did you think?</h2><form id="fb"><label for="fbt">What worked, what confused you, and what would you change?</label><textarea id="fbt" rows="4" maxlength="2000"></textarea><small>This is anonymous, so please leave out names and contact details.</small><div class="row"><button>Send feedback</button></div></form><p id="fbs" role="status"></p></section>
   <section><h2>The Goose’s full record</h2><ul class="record" style="margin-top:12px">${R.rows.map(r => `<li><h3>${r.name}</h3><span class="num">${r.word}</span><span class="track" aria-hidden="true"><i style="left:${r.at}%"></i></span><div class="why">${r.why.map(w => `<span class="${w.good ? '' : 'bad'}">${w.why}</span>`).join('')}</div></li>`).join('')}</ul></section>
-  <div class="two"><section class="panel"><h2>Where the emissions came from</h2><div class="stack" aria-hidden="true">${parts.map(([, n, c]) => `<i style="width:${n / tot * 100}%;background:${c}"></i>`).join('')}</div><ul class="keys">${parts.map(([n, v, c]) => `<li><i style="background:${c}"></i>${n} ${pc(v)}%</li>`).join('')}</ul><p>Your Goose stays in use for about ${m.years.toFixed(1)} years. That works out at ${Math.round(m.perYear)} kg of emissions for each year someone uses it. An ordinary phone in this game is ${TYPICAL} kg. Most of it comes from making the phone, so keeping one longer makes a big difference. In one real phone study, using it for five years instead of three cut the emissions for each year by 28%.</p></section>
-  ${R.echo ? `<section class="echo"><h2>${R.echo.times.length > 1 ? 'The choice that kept coming back' : 'The choice that came back'}</h2><p style="margin-top:8px">On decision ${R.echo.decision.no}, you chose “${R.echo.option.name}”. It:</p><ul>${R.echo.times.map(t => `<li>${t}</li>`).join('')}</ul></section>` : '<section class="echo"><h2>Nothing came back to bite you</h2><p style="margin-top:8px">Your early choices never tripped up a later one this time. Try a different start and see how long that lasts.</p></section>'}</div>
+  <section class="panel"><h2>Where the emissions came from</h2><div class="stack" aria-hidden="true">${parts.map(([, n, c]) => `<i style="width:${n / tot * 100}%;background:${c}"></i>`).join('')}</div><ul class="keys">${parts.map(([n, v, c]) => `<li><i style="background:${c}"></i>${n} ${pc(v)}%</li>`).join('')}</ul><p>Your Goose stays in use for about ${m.years.toFixed(1)} years. That works out at ${Math.round(m.perYear)} kg of emissions for each year someone uses it. An ordinary phone in this game is ${TYPICAL} kg. Most of it comes from making the phone, so keeping one longer makes a big difference. In one real phone study, using it for five years instead of three cut the emissions for each year by 28%.</p></section>
   <section class="talk"><h2>Talk about it</h2><ol>${talk.map(t => `<li>${t}</li>`).join('')}</ol></section>
   <div class="row"><button id="re" type="button">Play again</button><button id="copy" class="quiet" type="button">Copy my results</button></div>
   ${g.coded ? `<p>Your class code was “${esc(g.code)}”.</p>` : ''}
   <details><summary>What this game records</summary><p style="margin-top:8px;max-width:64ch">When you play, the game sends your choices, your ending, how long you took, how far you got, whether you’re on a phone, tablet or computer, and anything you write in the feedback box. They go to a private Google Sheet, which helps improve the game. It never sends your name, your email or your class code.</p></details>
   <details><summary>What’s real and what’s made up</summary><p style="margin-top:8px;max-width:64ch">Larkwell, the other phones, the manufacturers, the people, and every cost, date and score are invented. The kilograms are rough game numbers, shaped to match the pattern in real phone studies. The “This really happened” notes are true, and each one links to where it was reported. These facts are real too:</p><ul>${SOURCES.map(([a, b, u]) => `<li>${a}: <a href="${u}" target="_blank" rel="noopener">${b}</a></li>`).join('')}</ul></details></div>`;
   $('#re').onclick = restart;
+  $('#tofb').onclick = () => { $('.feedback').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); (Counter.said() ? $('#fbs') : $('#fbt')).focus({ preventScroll: true }); };
   const thanks = () => { $('#fb').hidden = true; $('#fbs').textContent = 'Thank you. Your feedback has been sent.'; };
   if (Counter.said()) thanks();
   $('#fb').onsubmit = async e => {
@@ -224,7 +225,7 @@ function results() {
   $('#copy').onclick = async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(summary()); b.textContent = 'Copied'; } catch { b.textContent = 'Copying is blocked here'; } };
 }
 function summary() {
-  return ['The Goose: my results' + (g.coded ? ` (class code ${g.code})` : ''), `My ending: ${R.ending.name} (${R.ending.level.toLowerCase()})`, '', ...R.ending.story, '', ...DECISIONS.filter(d => g.pick[d.id]).map(d => `${d.short}: ${d.options.find(o => o.id === g.pick[d.id]).name}`), '', ...g.events.map((id, i) => { const e = EVENTS.find(e => e.id === id); return `Surprise ${i + 1}, ${e.title}: ${e.options.find(o => o.id === g.pick['event' + (i + 1)]).name}`; }), ...[1, 2].filter(n => g.pick['catch' + n]).map(n => `Catching up: ${g.pick['catch' + n] === 'none' ? 'launched late' : g.pick['catch' + n].split('+').map(id => val(RESCUES.find(r => r.id === id).name, g)).join(', ')}`), '', ...R.rows.map(r => `${r.name}: ${r.word}`), '', `${R.sold} of 10 shoppers bought a Goose at $${R.m.price}`, `Sticker verdict: ${VERDICT[R.verdict.key]}`].join('\n');
+  return ['The Goose: my results' + (g.coded ? ` (class code ${g.code})` : ''), `My ending: ${R.ending.name} (${R.ending.level.toLowerCase()})`, '', R.ending.story, '', ...R.ending.recap.map(r => `${r.stage}: ${[...r.did, ...r.hit].join(' ')}`), '', ...R.rows.map(r => `${r.name}: ${r.word}`), '', `${R.sold} of 10 shoppers bought a Goose at $${R.m.price}`, `Sticker verdict: ${VERDICT[R.verdict.key]}`].join('\n');
 }
 
 /* what gets counted for each play. Words, not codes, so the sheet can be read as it is. */

@@ -227,7 +227,7 @@ const DECISIONS = [
     after: g => inMexico(g) ? 'The chips and screens are going to sea. The factory has the heavy parts, a clean floor and nothing to do until they land.' : 'The Geese are going to sea. Nobody can change anything now, which makes several people want to change something.', say: ['arjun', 'I love the boat. I’m worried about the calendar.'] },
   { id: 'split', name: 'Split', plain: 'First batch flies, the rest sail', up: g => inMexico(g) ? 'Enough parts to start building, with much less flying' : 'Enough phones for launch day, with much less flying', down: 'Two plans to run, and it’s tempting to fly “just one more”',
     fx: g => [['c', inMexico(g) ? 2 : 4, 'flying the first batch'], ['w', inMexico(g) ? -.5 : -1, 'juggling two freight plans'], ['ks', inMexico(g) ? .9 : 1.7, 'the batch that flew'], ...(g.pick.pack === 'showbox' && !inMexico(g) ? [['c', .5, 'flying big boxes full of air'], ['ks', .4, 'flying big boxes full of air'], ['echo', 'pack', 'made the first flight carry a lot of air']] : [])],
-    after: 'The first batch flies and the rest sails. Farah has labeled a folder “Just this once” and left it empty, for now.', say: ['margaux', 'Could the second batch also be the first batch?'] }
+    after: 'The first batch flies and the rest sails. Farah approves the planes “just this once”, and writes down the date.', say: ['margaux', 'Could the second batch also be the first batch?'] }
   ] },
 
 { id: 'network', no: 8, stage: 4, team: 'fulfillment and distribution', scene: 'scene-6-network', short: 'Port to people',
@@ -288,7 +288,7 @@ const DECISIONS = [
   options: [
   { id: 'greenest', name: 'Our greenest product ever' }, { id: 'recycled', name: 'Made with recycled materials' }, { id: 'energy', name: 'Built with clean energy' },
   { id: 'repairable', name: 'Made to be repaired' }, { id: 'fair', name: 'Fairly made' }, { id: 'nocharger', name: 'No charger, for the planet' }, { id: 'plasticfree', name: 'Plastic-free packaging' }, { id: 'neutral', name: 'Carbon neutral', plain: 'Marketing found a tree-planting company' }
-  ].map(o => ({ ...o, fx: () => [], after: `“${o.name}” goes to the printer.`, say: o.id === 'greenest' ? ['margaux', 'I have never been so proud of a sticker.'] : ['arjun', 'I’ll get my folder.'] })) },
+  ].map(o => ({ ...o, fx: () => [], after: `“${o.name}” goes to the printer.`, say: o.id === 'greenest' ? ['margaux', 'I have never been so proud of a sticker.'] : ['arjun', 'I keep a folder of everything we can prove. I’ll get it.'] })) },
 
 { id: 'loud', no: 11, stage: 7, team: 'marketing, with legal and sustainability', round: 'Last choice', scene: 'scene-10-claim', short: 'How loudly to say it',
   title: 'How loudly do you say it?',
@@ -348,7 +348,7 @@ const EVENTS = [
   hard: g => g.w < 3, hardText: 'You had no spare time to give.', softText: 'You kept some spare time, so it’s bad rather than terrible.',
   quotes: [['margaux', 'It felt right in the moment.'], ['linh', 'You changed the ship date. The number of hours in a day did not change.', 'boss']],
   options: [
-  { id: 'fly', name: 'Fly more phones', up: 'Hits the new date', down: 'More cost, more emissions, longer shifts', fx: (g, h) => [['c', h ? 4 : 2, 'rushing for Margaux’s new date'], ['ks', h ? 1.5 : .7, 'extra flights for the new date'], ['p', h ? -1 : -.4, 'longer shifts to hit the new date'], ['w', h ? -.5 : 0, 'the podcast']], after: 'You make the date. Farah’s “Just this once” folder has its second page.' },
+  { id: 'fly', name: 'Fly more phones', up: 'Hits the new date', down: 'More cost, more emissions, longer shifts', fx: (g, h) => [['c', h ? 4 : 2, 'rushing for Margaux’s new date'], ['ks', h ? 1.5 : .7, 'extra flights for the new date'], ['p', h ? -1 : -.4, 'longer shifts to hit the new date'], ['w', h ? -.5 : 0, 'the podcast']], after: 'You make the date. Farah would like it noted that podcasts are very expensive.' },
   { id: 'back', name: 'Make her take it back', up: 'Keeps the plan and the people intact', down: 'An awkward week in public', fx: (g, h) => [['w', h ? -1.5 : -.7, 'a week lost to the podcast'], ['r', -.5, 'a launch date that moved twice']], after: 'Margaux records a second podcast. It is shorter.' }] },
 { id: 'strike', type: 'timeline', slots: [2], when: atSea, title: 'Port strike',
   text: 'Dock workers have walked out, and nobody knows for how long. The containers are sitting offshore, and yours are among them.',
@@ -369,7 +369,7 @@ const EVENTS = [
   hard: allAir, hardText: 'Everything you have was going to fly.', softText: 'Only your first batch was going to fly. The rest is on the water.', echo: ['freight', 'left everything waiting for a plane'],
   quotes: [['margaux', 'Does anyone know a pilot?'], ['farah', 'I’ve found one. He has a very small plane.']],
   options: [
-  { id: 'space', name: 'Pay for the space that’s left', up: 'No days lost', down: 'Everyone else wants that space too', fx: (g, h) => [['c', (h ? 5 : 3) * (inMexico(g) ? .5 : 1), 'scarce space on planes']], after: 'You get the last space on the last plane. Farah’s “Just this once” folder now has tabs.' },
+  { id: 'space', name: 'Pay for the space that’s left', up: 'No days lost', down: 'Everyone else wants that space too', fx: (g, h) => [['c', (h ? 5 : 3) * (inMexico(g) ? .5 : 1), 'scarce space on planes']], after: 'You get the last space on the last plane. Farah reads the invoice twice, in case the last zero is a smudge.' },
   { id: 'wait', name: 'Wait for space', up: 'No extra cost', down: g => allAir(g) ? 'Over a week in a shed' : 'Several days in a shed', fx: (g, h) => [['w', h ? -8 / 7 : -4 / 7, 'waiting for space on a plane']], after: 'You wait. The very small plane flies over twice, to be encouraging.' }] },
 { id: 'detour', type: 'timeline', slots: [2, 3], when: g => atSea(g) && !inMexico(g), title: 'The long way round',
   text: g => ['The canal your ship was going to use doesn’t have enough water in it.', 'The canal your ship was going to use has another ship stuck in it, sideways.'][roll(g, 'canal', 0, 1)] + ' The S.S. Eventually has renamed itself the S.S. Eventually, Probably.',
@@ -675,14 +675,65 @@ const ENDINGS = [
     causes: ['+Features', '-Emissions', '-Waste', '-People'] }
 ];
 
+/* The recap on the last page: which team runs each stage of the supply chain and what it does,
+   and one line for each choice, saying what you did and what it led to. */
+const RECAP = [
+  { does: 'Product design, engineering and packaging decide what the phone is, how it comes apart and what goes in the box.', picks: ['build', 'cable', 'box', 'pack'] },
+  { does: 'Sourcing teams choose the countries and companies that make the phone, and check how they work.', picks: ['where', 'maker'] },
+  { does: 'Materials engineers and quality teams choose what it’s made of, and what is good enough to leave the factory.', picks: ['case', 'color'] },
+  { does: 'Logistics moves parts and phones around the world, and weighs speed against cost and emissions.', picks: ['freight'] },
+  { does: 'Fulfillment stores the phones and gets each one to the person who bought it.', picks: ['network'] },
+  { does: 'Customer service helps when a phone breaks, and decides who is able to fix it.', picks: ['repair'] },
+  { does: 'The returns team, also called reverse logistics, deals with every phone that comes back.', picks: ['refurb'] },
+  { does: 'Marketing decides what to tell people. Legal and sustainability check that it can be proved.', picks: ['claim'] }
+];
+/* what: the line in the recap. as: how to name the choice when it came back later. */
+const DID = {
+  build: { sealed: ['You glued it shut. It survives a toilet, but every repair takes heat and patience.', 'The sealed case'],
+    screwed: ['You used screws. Anyone can open it, but it’s thicker and took three more weeks.', 'The screws'],
+    pulltab: ['You gave it a battery that peels out. It stays dry and can be repaired, but it cost the most to build.', 'The new battery design'] },
+  cable: { gaggle: ['You kept Gaggle wire. It brought in money, but it fits nothing else.', 'Gaggle wire'],
+    usbc: ['You switched to USB-C. Almost any cable fits, but millions of Gaggle wires became useless.', 'The switch to USB-C'],
+    adapter: ['You switched to USB-C and added an adapter. Old cables still work, but it’s one more thing to make and lose.', 'The switch to USB-C'] },
+  box: { include: ['You put a charging block in every box. Everyone could charge on day one, but many blocks went straight in a drawer.', 'The charging block'],
+    ask: ['You offered a charging block at checkout. Fewer were made, but they took extra work and extra parcels.', 'Asking at checkout'],
+    pass: ['You left out the charging block and took $10 off. The box got smaller, and shoppers got the saving.', 'Leaving out the block'],
+    keep: ['You left out the charging block and kept the saving. The box got smaller, but it looked a bit greedy.', 'Keeping that saving'] },
+  pack: { showbox: ['You chose a big box in shiny wrap. It looks special, but it’s a lot of cardboard and plastic.', 'The big box'],
+    snugwrap: ['You chose a small box in plastic wrap. It was cheap to ship, but the wrap is only used once.', 'The small box'],
+    snugpaper: ['You chose a small box with a paper seal. It has no plastic, but some arrived scuffed.', 'The small box'] },
+  where: { china: ['You built it in China. The factories know phones best, but workers’ rights are weakly protected.', 'Building in China'],
+    vietnam: ['You built it in Vietnam. The factories are good at phones, but protection for workers is patchy.', 'Building in Vietnam'],
+    malaysia: ['You built it in Malaysia. The chip work was excellent, but it was the longest trip to customers.', 'Building in Malaysia'],
+    mexico: ['You built it in Mexico. It was close to customers and a little better for workers, but it cost more.', 'Building in Mexico'] },
+  maker: { bargain: ['You hired Bargainworks. It was cheap and quick, but it cut corners on quality and working hours.', 'Choosing Bargainworks'],
+    grand: ['You hired Grandmark. The quality was excellent, but it was expensive and wouldn’t change its ways for you.', 'Choosing Grandmark'],
+    fern: ['You hired Fernlight. It paid people fairly and opened its books, but it cost more and started three weeks late.', 'Choosing Fernlight'] },
+  case: { new: ['You used all new material. The color was perfect, but nothing was recycled.', 'The new material'],
+    half: ['You made the case half recycled. It cut emissions a little and cost slightly more.', 'The recycled case'],
+    max: ['You made the case about 90% recycled. It cut the most emissions a case can, but the material was scarce.', 'The recycled case'] },
+  color: { embrace: ['You sold the three shades as a feature. Nothing was thrown away, but the phones didn’t match.'],
+    sort: ['You had every case matched by hand. The colors agreed, but the rejected cases went to waste.'],
+    paint: ['You painted over the shades. The color was perfect, but paint makes the case harder to recycle.'],
+    blend: ['You blended in new plastic. The color came closer, but the recycled share dropped.'] },
+  freight: { air: [g => `${inMexico(g) ? 'The parts flew in from Asia' : 'Every phone flew'}. It was the fastest way, with the highest cost and emissions.`, 'Flying'],
+    ocean: [g => `${inMexico(g) ? 'The parts came from Asia by sea' : 'Every phone went by sea'}. It had the lowest cost and emissions, but it took seven weeks.`, 'The ocean plan'],
+    split: [g => `The first ${inMexico(g) ? 'parts' : 'phones'} flew and the rest sailed. It saved time without flying everything, but it was two plans to run.`, 'The split plan'] },
+  network: { central: ['You used one central warehouse. It was the cheapest to run, but every phone had a long last trip.', 'The one warehouse'],
+    regional: ['You used regional warehouses. Delivery was quick, but some phones sat unsold in the wrong place.', 'The regional warehouses'],
+    stores: ['You sent phones to stores. Shoppers could hold one first, but stores wanted discounts and big displays.', 'Selling in stores'] },
+  repair: { larkwell: ['Only Larkwell could fix it. You kept control and the income, but repairs were slow and pricey.', 'Your repair plan'],
+    nobody: ['Broken phones were swapped, not fixed. It was fast for customers, but it meant making many more phones.', 'Your swapping plan'],
+    local: ['Any local shop could fix it. It helped phones last longer, but you gave up the repair income.', 'Your repair plan'] },
+  refurb: { recycle: ['You recycled every return. It was simple, but working phones were shredded.', 'Recycling returns'],
+    second: ['You sold returns again as “Second Flight”. Phones stayed in use, but it took staff, testing and parts.', 'Second Flight'],
+    reseller: ['You sold returns in bulk. It was quick money, but nobody knows where the phones ended up.', 'The bulk sale'] }
+};
+/* which stage each surprise belongs to in the recap */
+const EVENT_STAGE = { cert: 0, petition: 0, chips: 1, mine: 1, worker: 1, tariff: 1, customs: 1, spec: 2, rush: 2, battery: 2, storm: 2, again: 3, strike: 3, planes: 3, detour: 3, inspect: 3, clock: 3, empty: 4, viral: 4, gran: 4, preorders: 4, teardown: 5, rtr: 5, takeback: 6, copycat: 7, class: 7, forest: 7 };
+
 /* THE STORY on the final screen, put together from what this player did. Kept short enough to read aloud. */
 const TALE = {
-  build: { sealed: 'You glued the Goose shut', screwed: 'You held the Goose together with screws', pulltab: 'You gave the Goose a battery that peels out' },
-  cable: { gaggle: 'kept Larkwell’s own cable', usbc: 'switched to USB-C', adapter: 'switched to USB-C with an adapter' },
-  pack: { showbox: 'a big box in shiny wrap', snugwrap: 'a small box in plastic wrap', snugpaper: 'a small box with a paper seal' },
-  freight: { air: 'Every phone flew', ocean: 'The phones went to sea', split: 'The first batch flew and the rest sailed' },
-  parts: { air: 'The parts flew in from Asia', ocean: 'The parts came from Asia by sea', split: 'The first parts flew in and the rest sailed' },
-  repair: { larkwell: 'only Larkwell could fix a broken one', nobody: 'broken ones were swapped, not fixed', local: 'any local shop could fix a broken one' },
   catch: { fly: 'paid for more flights', skip: 'skipped the final tests', shifts: 'asked the factory for overtime', feature: 'dropped the night camera', parts: 'paid suppliers to rush' },
   loud: { shout: n => `You shouted “${n}” on the box`, explain: n => `You put “${n}” on the box and showed your numbers`, silent: () => 'You left the box without a green claim' },
   verdict: { proven: ', and it was true.', tiny: '. It was true, but only a small part of the story.', vague: '. Nobody could check what that meant.', false: '. It wasn’t true.' },

@@ -139,14 +139,11 @@ function finish(g) {
     { name: 'Waste', word: band(m.t, [[7.5, 'Very little'], [5.8, 'Less than most'], [3.8, 'A fair amount'], [-1, 'A lot']]), at: at.t, why: reasons({ t: 1 }) },
     { name: 'People', word: band(m.p, [[7, 'Treated well'], [5, 'Mixed'], [3, 'Poor'], [-1, 'Treated badly']]), at: at.p, why: reasons({ p: 1 }) }
   ];
-  const count = {}; for (const [d] of g.echoes) count[d] = (count[d] || 0) + 1;
-  const top = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
-  const echo = top && { decision: DECISIONS.find(d => d.id === top[0]), option: DECISIONS.find(d => d.id === top[0]).options.find(o => o.id === g.pick[top[0]]), times: g.echoes.filter(e => e[0] === top[0]).map(e => e[1]) };
   const said = new Set(), cast = [];
   for (const [who, test, line] of FINALE) if (!said.has(who) && test(g)) { said.add(who); cast.push([who, line]); }
   const keep = cast.filter(c => c[0] !== 'margaux').slice(0, 4).concat(cast.filter(c => c[0] === 'margaux' && g.pick.claim === 'greenest'));
   const sold = shoppers.filter(s => s.took === 'goose').length;
-  return { m, v, verdict, shoppers, sold, rows, echo, cast: keep, ending: endingFor(g, m, v, rows, sold) };
+  return { m, v, verdict, shoppers, sold, rows, cast: keep, ending: endingFor(g, m, v, rows, sold) };
 }
 
 /* Which end card the player gets, and the choices that led to it. */
@@ -164,21 +161,28 @@ function endingFor(g, m, v, rows, sold) {
     const w = rows.find(r => r.name === c.slice(1)).why.find(w => w.good === (c[0] === '+') && !causes.some(q => q.why === w.why));
     if (w && causes.length < 3) causes.push({ ...w, name: c.slice(1) });
   }
-  return { id: e.id, level: e.level, name: e.name, text: val(e.text, x), causes, story: tell(g, m, v, sold, val(e.why, x)) };
+  return { id: e.id, level: e.level, name: e.name, text: val(e.text, x), causes, story: tell(g, m, val(e.why, x)), recap: recap(g, v) };
 }
 
-/* The story: three short paragraphs from this player's own choices and surprises. */
-function tell(g, m, v, sold, why) {
-  const p = g.pick, T = TALE, list = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0];
-  const saved = [p.catch1, p.catch2].filter(Boolean).flatMap(x => x.split('+')).filter(x => x !== 'none').map(x => T.catch[x]);
-  const day = daysLeft(m.w), money = moneyLeft(m.cost), gaveUp = p.catch1 === 'none' || p.catch2 === 'none';
-  // the two surprises that hit hardest, in the order they happened
-  const hit = g.events.map((id, i) => ({ i, hard: (g.hards || []).includes(id), line: T.events[id][p['event' + (i + 1)]] }))
-    .sort((a, b) => b.hard - a.hard || a.i - b.i).slice(0, 2).sort((a, b) => a.i - b.i).map(x => x.line);
-  const start = `${T.build[p.build]}, ${T.cable[p.cable]} and picked ${MAKER[p.maker]} in ${PLACE[p.where]} to build it. It came in ${T.pack[p.pack]}, and ${T.repair[p.repair]}.`;
-  const time = saved.length ? `When time ran short, you ${list(saved)}. ${day >= 0 ? 'It worked, and the Goose made the holidays' : `It still came out ${dayWord(day)}`}`
-    : day < 0 ? `When time ran short, you let the date go, and the Goose came out ${dayWord(day)}` : `${T[p.where === 'mexico' ? 'parts' : 'freight'][p.freight]}, and the Goose arrived with ${dayWord(day)}`;
-  const cash = `. Each phone cost $${Math.round(m.cost)}, ` + { ok: 'inside Farah’s budget.', grumble: `which was $${-money} over budget. Farah forgave it, because it was Larkwell’s first phone.`, bad: `which was $${-money} over budget. That was too much for Farah, even for a first phone.` }[moneyZone(money)];
-  const claim = T.loud[p.loud](claimName(g)) + (p.loud === 'silent' ? '.' : v.verdict.key === 'vague' && p.loud === 'explain' ? '. The numbers helped, but the words were too vague to check.' : T.verdict[v.verdict.key]);
-  return [start, `${hit.join(' ')} ${time}${cash}`, `${claim} In the end, ${sold ? `${sold} of 10 shoppers` : 'none of the 10 shoppers'} took a Goose home. ${why}`];
+/* What happened, in a few sentences: why it ended this way, then time and money. */
+function tell(g, m, why) {
+  const p = g.pick, list = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0];
+  const saved = [p.catch1, p.catch2].filter(Boolean).flatMap(x => x.split('+')).filter(x => x !== 'none').map(x => TALE.catch[x]);
+  const day = daysLeft(m.w), money = moneyLeft(m.cost);
+  const time = saved.length ? `When time ran short, you ${list(saved)}. ${day >= 0 ? 'It worked, and the Goose made the holidays' : `It still came out ${dayWord(day)}`}.`
+    : day < 0 ? `When time ran short, you let the date go, and the Goose came out ${dayWord(day)}.` : `The Goose arrived with ${dayWord(day)}.`;
+  const cash = `Each phone cost $${Math.round(m.cost)}, ` + { ok: 'inside Farah’s budget.', grumble: `which was $${-money} over budget. Farah forgave it, because it was Larkwell’s first phone.`, bad: `which was $${-money} over budget. That was too much for Farah, even for a first phone.` }[moneyZone(money)];
+  return `${why} ${time} ${cash}`;
+}
+
+/* The recap: one entry for each stage, with your choices, what came back later, and any surprise there. */
+function recap(g, v) {
+  const p = g.pick, claim = TALE.loud[p.loud](claimName(g)) + (p.loud === 'silent' ? '.' : v.verdict.key === 'vague' && p.loud === 'explain' ? '. The numbers helped, but the words were too vague to check.' : TALE.verdict[v.verdict.key]);
+  return RECAP.map((r, i) => ({ stage: STAGES[i], does: r.does,
+    did: r.picks.filter(id => p[id]).map(id => {
+      if (id === 'claim') return claim;
+      const [line, as] = DID[id][p[id]], back = g.echoes.filter(e => e[0] === id).map(e => e[1]);
+      return val(line, g) + (back.length ? ` ${as} later ${back.join(' and ')}.` : '');
+    }),
+    hit: g.events.map((id, n) => EVENT_STAGE[id] === i && TALE.events[id][p['event' + (n + 1)]]).filter(Boolean) }));
 }

@@ -174,8 +174,7 @@ legend{padding:0 0 10px;font:700 20px/1.1 Gabarito,system-ui,sans-serif}
 .keys{display:flex;flex-wrap:wrap;gap:4px 22px;list-style:none;margin:0;padding:0}
 .keys i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:7px;vertical-align:-2px}
 .two{display:grid;gap:22px}
-.echo{border:var(--line);background:var(--mustard);border-radius:26px;padding:22px}
-.echo ul,.talk ol{margin:10px 0 0;padding-left:22px;display:grid;gap:8px}
+.talk ol{margin:10px 0 0;padding-left:22px;display:grid;gap:8px}
 .row{display:flex;flex-wrap:wrap;gap:12px}
 details{border-top:2px solid var(--oat);padding-top:14px}
 summary{cursor:pointer;font-weight:600;min-height:32px}
@@ -245,3 +244,13 @@ dialog .row{margin-top:18px}
 .feedback label{font-weight:600}
 .feedback textarea{font:500 17px/1.45 Figtree,system-ui,sans-serif;width:100%;min-height:120px;border:2px solid var(--ink);border-radius:16px;background:#fff;color:var(--ink);padding:12px 14px;resize:vertical}
 .feedback #fbs:empty{display:none}
+/* the recap by supply chain stage */
+.recap{list-style:none;margin:6px 0 4px;padding:0;font-size:17px}
+.recap li{display:grid;gap:6px;padding:16px 0;border-top:2px solid var(--oat)}
+.recap li>div{display:grid;gap:7px;align-content:start}
+.recap h3{font-size:21px}
+.recap .does{color:var(--soft);font-size:16px;line-height:1.4}
+.recap .hit b{background:var(--mustard);border-radius:10px;padding:1px 9px;font-size:15px}
+.ending #tofb{justify-self:start}
+@media(min-width:800px){.recap li{grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:32px}}
+@media(max-width:599px){.ending{padding:8px}.ending .said{padding:4px 8px 6px}.ending .story{padding:16px 14px;font-size:17px;gap:8px}.recap li{padding:13px 0}.recap{font-size:16px}.recap .does{font-size:15px}}
