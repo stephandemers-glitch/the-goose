@@ -1,6 +1,14 @@
 /* Finished pictures in the art folder. Anything not listed here shows a drawn placeholder. */
 const ART = [
   'box-goose',
+  'end-chase',
+  'end-cooked',
+  'end-dodo',
+  'end-duck',
+  'end-egg',
+  'end-golden',
+  'end-late',
+  'end-loose',
   'goose-front',
   'goose-honk',
   'goose-pulltab',
@@ -56,6 +64,7 @@ const ART = [
   'scene-8-charger',
   'scene-9-refurb',
   'scene-event',
+  'scene-packaging',
   'scene-results',
   'scene-title',
 ];

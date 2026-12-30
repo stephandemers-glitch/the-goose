@@ -11,19 +11,20 @@ function newGame(code) {
 
 const val = (x, ...a) => typeof x === 'function' ? x(...a) : x;
 
-/* The whole running order: decisions, with events after decisions 3, 6 and 8. */
+/* The whole running order: decisions, with events after decisions 5, 7 and 9. */
 const ORDER = [];
 for (const d of DECISIONS) {
   ORDER.push({ kind: 'decision', d });
   if (d.id === 'maker') ORDER.push({ kind: 'event', slot: 1 });
-  if (d.id === 'network') ORDER.push({ kind: 'event', slot: 2 });
-  if (d.id === 'saving') ORDER.push({ kind: 'event', slot: 3 });
+  if (d.id === 'freight') ORDER.push({ kind: 'event', slot: 2 }, { kind: 'catch', slot: 1 });
+  if (d.id === 'repair') ORDER.push({ kind: 'event', slot: 3 }, { kind: 'catch', slot: 2 });
 }
 
 function drawEvent(g, slot) {
   if (g.events[slot - 1]) return EVENTS.find(e => e.id === g.events[slot - 1]);
   const used = g.events.map(id => EVENTS.find(e => e.id === id).type);
-  const pool = EVENTS.filter(e => e.slots.includes(slot) && !used.includes(e.type) && (g.coded ? e.always : e.always || e.when(g)));
+  const slow = g.events.filter(id => SLOW.includes(id)).length;
+  const pool = EVENTS.filter(e => e.slots.includes(slot) && !used.includes(e.type) && !(slow >= 2 && SLOW.includes(e.id)) && (g.coded ? e.always : e.always || e.when(g)));
   const e = pool[Math.floor(dice(g.seed + slot * 7919)() * pool.length)];
   g.events[slot - 1] = e.id;
   return e;
@@ -31,7 +32,8 @@ function drawEvent(g, slot) {
 
 /* Skip steps that don't apply, and return the current one (null means the game is over). */
 function current(g) {
-  while (g.step < ORDER.length && ORDER[g.step].d && ORDER[g.step].d.when && !ORDER[g.step].d.when(g)) g.step++;
+  const skip = s => s.kind === 'catch' ? daysLeft(g.w) >= 0 || g.pick.catch1 === 'none' : s.d && s.d.when && !s.d.when(g);
+  while (g.step < ORDER.length && skip(ORDER[g.step])) g.step++;
   const s = ORDER[g.step];
   if (!s) return null;
   return s.kind === 'event' ? { kind: 'event', slot: s.slot, e: drawEvent(g, s.slot) } : s;
@@ -46,8 +48,25 @@ function apply(g, list, from) {
   }
 }
 
+/* Catching up: 'ids' is any mix of rescues joined with +, or 'none' to launch late. */
+function catchUp(g, s, ids) {
+  const before = measures(g), open = rescues(g), picked = ids === 'none' ? [] : ids.split('+').map(id => open.find(r => r.id === id));
+  const won = picked.map(r => [r, wonBack(g, r)]);
+  for (const [r, n] of won) apply(g, [...r.fx(g), ['w', n / 7]], 'catch' + s.slot);
+  const tally = won.map(([r, n], i) => `${r.won} won back ${nDays(n)}.`).join(' ');
+  g.pick['catch' + s.slot] = ids;
+  g.step++;
+  const d = daysLeft(g.w), now = measures(g);
+  return { id: 'catch', before, now, changes: compare(before, now),
+    name: d >= 0 ? 'Back on schedule' : picked.length ? `Still ${dayWord(d)}` : `Launching ${dayWord(d)}`,
+    after: d >= 0 ? `${tally} ${d ? `That leaves ${dayWord(d)}.` : 'The Goose will land on the last possible day.'} Everyone is very tired and slightly proud.`
+      : picked.length ? tally + ' It isn’t enough. Margaux has started saying “the holiday season” instead of “the holidays”.' : 'You decide a late Goose is better than a rushed one. Margaux is told in person, by several people standing close together.',
+    say: d >= 0 ? ['margaux', 'I never doubted it. I told a podcast I never doubted it.'] : ['darnell', 'I’ll put something else on the table, then.'] };
+}
+
 function choose(g, optionId) {
   const s = current(g), before = measures(g);
+  if (s.kind === 'catch') return catchUp(g, s, optionId);
   let opt, hard = false;
   if (s.kind === 'decision') {
     opt = s.d.options.find(o => o.id === optionId);
@@ -56,6 +75,7 @@ function choose(g, optionId) {
     apply(g, fx, s.d.id);
   } else {
     hard = !!s.e.hard(g);
+    if (hard) (g.hards = g.hards || []).push(s.e.id);
     opt = s.e.options.find(o => o.id === optionId);
     const [from, text, test] = s.e.echo || [];
     if (from && (test ? test(g) : hard)) g.echoes.push([from, text]);
@@ -78,16 +98,16 @@ function measures(g) {
 /* Where each needle sits, from 0 to 100. Right is always better. */
 function dials(m) {
   const pos = n => Math.round(clamp(n) * 10);
-  return { f: pos(m.f), l: pos(m.l), w: pos(5 + m.w * .7), c: pos(5 - (m.cost - COST_TARGET) / 6.5), e: pos((22 - m.perYear) / 1.3), t: pos(m.t), p: pos(m.p) };
+  return { f: pos(m.f), l: pos(m.l), w: pos(5 + m.w * .9), c: pos(5 - (m.cost - COST_TARGET) / 6.5), e: pos((22 - m.perYear) / 1.3), t: pos(m.t), p: pos(m.p) };
 }
 
 /* What a choice changed, in plain words. good: true, false. */
 function compare(a, b) {
   const out = [], d = k => b[k] - a[k], size = (n, big) => Math.abs(n) >= big ? 'much ' : Math.abs(n) < big / 3 ? 'slightly ' : '';
-  const dc = Math.round(b.cost) - Math.round(a.cost), dw = d('w');
+  const dc = Math.round(b.cost) - Math.round(a.cost);
   if (Math.abs(d('f')) >= .25) out.push(['Features', size(d('f'), 2) + (d('f') > 0 ? 'better' : 'worse'), d('f') > 0]);
   if (Math.abs(d('l')) >= .25) out.push(['Looks', size(d('l'), 2) + (d('l') > 0 ? 'better' : 'worse'), d('l') > 0]);
-  if (Math.abs(dw) >= .25) { const n = Math.max(1, Math.round(Math.abs(dw))); out.push(['Schedule', Math.abs(dw) < .75 ? (dw < 0 ? 'a few days lost' : 'a few days gained') : `${n} week${n > 1 ? 's' : ''} ${dw < 0 ? 'lost' : 'gained'}`, dw > 0]); }
+  const dd = daysLeft(b.w) - daysLeft(a.w); if (dd) out.push(['Schedule', `${nDays(Math.abs(dd))} ${dd < 0 ? 'lost' : 'gained'}`, dd > 0]);
   if (dc) out.push(['Cost', `$${Math.abs(dc)} ${dc > 0 ? 'more' : 'less'}`, dc < 0]);
   if (Math.abs(d('perYear')) >= .1) out.push(['Emissions', size(d('perYear'), 1.6) + (d('perYear') < 0 ? 'lower' : 'higher'), d('perYear') < 0]);
   if (Math.abs(d('t')) >= .25) out.push(['Waste', size(d('t'), 1.5) + (d('t') > 0 ? 'less' : 'more'), d('t') > 0]);
@@ -113,7 +133,7 @@ function finish(g) {
   const rows = [
     { name: 'Features', word: band(m.f, [[8.2, 'Strong'], [6, 'Good'], [4, 'Basic'], [-1, 'Weak']]), at: at.f, why: reasons({ f: 1 }) },
     { name: 'Looks', word: band(m.l, [[8, 'Strong'], [6.2, 'Good'], [4.5, 'Plain'], [-1, 'Awkward']]), at: at.l, why: reasons({ l: 1 }) },
-    { name: 'Speed', word: m.w >= 2 ? 'Early' : m.w >= 0 ? 'On time' : `${Math.max(1, Math.round(-m.w))} week${Math.round(-m.w) > 1 ? 's' : ''} late`, at: at.w, why: reasons({ w: 1 }) },
+    { name: 'Speed', word: dayWord(daysLeft(m.w)).replace(/^n/, 'N'), at: at.w, why: reasons({ w: 1 }) },
     { name: 'Cost', word: `$${Math.round(m.cost)}`, sub: 'target $210', at: at.c, why: reasons({ c: -1, disc: -1 }) },
     { name: 'Emissions', word: band(-m.perYear, [[-11.5, 'Much lower'], [-14.5, 'Lower'], [-17.5, 'Typical'], [-99, 'Higher']]), at: at.e, why: reasons({ km: -1 / g.y, ks: -1 / g.y, y: 3.5 }) },
     { name: 'Waste', word: band(m.t, [[7.5, 'Very little'], [5.8, 'Less than most'], [3.8, 'A fair amount'], [-1, 'A lot']]), at: at.t, why: reasons({ t: 1 }) },
@@ -125,5 +145,40 @@ function finish(g) {
   const said = new Set(), cast = [];
   for (const [who, test, line] of FINALE) if (!said.has(who) && test(g)) { said.add(who); cast.push([who, line]); }
   const keep = cast.filter(c => c[0] !== 'margaux').slice(0, 4).concat(cast.filter(c => c[0] === 'margaux' && g.pick.claim === 'greenest'));
-  return { m, v, verdict, shoppers, sold: shoppers.filter(s => s.took === 'goose').length, rows, echo, cast: keep };
+  const sold = shoppers.filter(s => s.took === 'goose').length;
+  return { m, v, verdict, shoppers, sold, rows, echo, cast: keep, ending: endingFor(g, m, v, rows, sold) };
+}
+
+/* Which end card the player gets, and the choices that led to it. */
+function endingFor(g, m, v, rows, sold) {
+  const good = { 'the climate': m.perYear < 14.5, 'Efua’s recycling center': m.t >= 4.5, 'the workers': m.p >= 5 };
+  const bad = Object.keys(good).filter(k => !good[k]), said = g.pick.loud !== 'silent', key = v.verdict.key;
+  const x = { sold, m, v, verdict: v.verdict, said, kind: 3 - bad.length,
+    bad: bad.length > 1 ? bad.slice(0, -1).join(', ') + ' and ' + bad[bad.length - 1] : bad[0],
+    hit: sold >= 5 || !!v.soldOut, days: daysLeft(m.w), blown: moneyZone(moneyLeft(m.cost)) === 'bad', lateWord: rows[2].word,
+    went: { Emissions: m.perYear < 14.5, Waste: m.t >= 4.5, People: m.p >= 5 },
+    honest: !said || key === 'proven' || key === 'tiny' || (key === 'vague' && g.pick.loud === 'explain') };
+  const e = ENDINGS.find(e => e.test(x)), causes = [];
+  for (const c of e.causes) { // the biggest matching reason from each measure, three at most
+    if (c[0] === '-' && x.went[c.slice(1)]) continue; // don't blame a measure that went well
+    const w = rows.find(r => r.name === c.slice(1)).why.find(w => w.good === (c[0] === '+') && !causes.some(q => q.why === w.why));
+    if (w && causes.length < 3) causes.push({ ...w, name: c.slice(1) });
+  }
+  return { id: e.id, level: e.level, name: e.name, text: val(e.text, x), causes, story: tell(g, m, v, sold, val(e.why, x)) };
+}
+
+/* The story: three short paragraphs from this player's own choices and surprises. */
+function tell(g, m, v, sold, why) {
+  const p = g.pick, T = TALE, list = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0];
+  const saved = [p.catch1, p.catch2].filter(Boolean).flatMap(x => x.split('+')).filter(x => x !== 'none').map(x => T.catch[x]);
+  const day = daysLeft(m.w), money = moneyLeft(m.cost), gaveUp = p.catch1 === 'none' || p.catch2 === 'none';
+  // the two surprises that hit hardest, in the order they happened
+  const hit = g.events.map((id, i) => ({ i, hard: (g.hards || []).includes(id), line: T.events[id][p['event' + (i + 1)]] }))
+    .sort((a, b) => b.hard - a.hard || a.i - b.i).slice(0, 2).sort((a, b) => a.i - b.i).map(x => x.line);
+  const start = `${T.build[p.build]}, ${T.cable[p.cable]} and picked ${MAKER[p.maker]} in ${PLACE[p.where]} to build it. It came in ${T.pack[p.pack]}, and ${T.repair[p.repair]}.`;
+  const time = saved.length ? `When time ran short, you ${list(saved)}. ${day >= 0 ? 'It worked, and the Goose made the holidays' : `It still came out ${dayWord(day)}`}`
+    : day < 0 ? `When time ran short, you let the date go, and the Goose came out ${dayWord(day)}` : `${T[p.where === 'mexico' ? 'parts' : 'freight'][p.freight]}, and the Goose arrived with ${dayWord(day)}`;
+  const cash = `. Each phone cost $${Math.round(m.cost)}, ` + { ok: 'inside Farah’s budget.', grumble: `which was $${-money} over budget. Farah forgave it, because it was Larkwell’s first phone.`, bad: `which was $${-money} over budget. That was too much for Farah, even for a first phone.` }[moneyZone(money)];
+  const claim = T.loud[p.loud](claimName(g)) + (p.loud === 'silent' ? '.' : v.verdict.key === 'vague' && p.loud === 'explain' ? '. The numbers helped, but the words were too vague to check.' : T.verdict[v.verdict.key]);
+  return [start, `${hit.join(' ')} ${time}${cash}`, `${claim} In the end, ${sold ? `${sold} of 10 shoppers` : 'none of the 10 shoppers'} took a Goose home. ${why}`];
 }

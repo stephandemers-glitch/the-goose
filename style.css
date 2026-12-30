@@ -4,7 +4,7 @@
 :root{--paper:#fff9ea;--oat:#f3dfae;--white:#fffefa;--cream:#fff0c9;--orange:#f58220;--rust:#b52a1b;--ink:#2b2427;--soft:#5f5457;--teal:#2c4a78;--mustard:#ffcb2e;--sky:#bfe6f3;--good:#1b6e67;--line:2px solid var(--ink)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html{-webkit-text-size-adjust:100%;scroll-padding:80px 0 110px}
+html{-webkit-text-size-adjust:100%;scroll-padding:100px 0 110px}
 body{margin:0;background:var(--paper);color:var(--ink);color-scheme:light;font:17px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,button,.num{font-family:Gabarito,system-ui,sans-serif;line-height:1.1;margin:0}
 h1{font-size:clamp(28px,4.2vw,40px);font-weight:700;text-wrap:balance}
@@ -24,14 +24,24 @@ button.quiet{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px 
 button.quiet:hover{background:var(--oat)}
 button.small{font-size:15px;min-height:44px;padding:8px 14px;box-shadow:none;text-decoration:underline;text-underline-offset:3px}
 
-/* the tuner at the top: a radio dial that shows how far along you are */
+/* the supply chain strip at the top */
 #top{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--white)}
 #top>div{max-width:1240px;margin:auto;padding:6px max(16px,env(safe-area-inset-right)) 6px max(16px,env(safe-area-inset-left));display:flex;align-items:center;gap:16px}
 #top .where{flex:none;font-size:15px;font-weight:600}
 #top button{flex:none;color:var(--white)}
 #top button:hover{background:#54443e}
-.tuner{flex:1;height:26px;position:relative;border-bottom:2px solid var(--oat);background:repeating-linear-gradient(90deg,var(--oat) 0 2px,transparent 2px calc((100% - 2px)/9)) 0 100%/100% 12px no-repeat}
-.tuner i{position:absolute;top:0;bottom:-2px;width:5px;margin-left:-2.5px;border-radius:3px;background:var(--orange);transition:left .7s cubic-bezier(.3,1.4,.5,1)}
+.chain{flex:1;display:flex;list-style:none;margin:0;padding:0}
+.chain li{flex:1;position:relative;display:grid;justify-items:center;gap:3px;font-size:13px;line-height:1.1;color:#cbbfb0;white-space:nowrap}
+.chain li+li::before{content:"";position:absolute;top:8px;right:50%;width:100%;height:2px;background:#776a66}
+.chain li.done+li::before{background:var(--mustard)}
+.chain i{position:relative;z-index:1;width:18px;height:18px;border-radius:50%;border:2px solid #776a66;background:var(--ink)}
+.chain .done i{background:var(--mustard);border-color:var(--mustard)}
+.chain .now i{background:var(--orange);border-color:var(--white)}
+.chain .now{color:var(--white);font-weight:700}
+.chain .done{color:var(--oat)}
+@media(max-width:899px){.chain span{display:none}.chain i{width:11px;height:11px}.chain li+li::before{top:4.5px}.chain .now i{width:15px;height:15px;margin:-2px}}
+.team{font-size:15px;color:var(--soft)}
+.team b{display:inline-block;margin-right:6px;padding:2px 10px;border-radius:12px;background:var(--sky);color:var(--ink);font-weight:700}
 
 /* play */
 .play{max-width:1240px;margin:auto;padding:0 16px 120px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
@@ -40,6 +50,12 @@ button.small{font-size:15px;min-height:44px;padding:8px 14px;box-shadow:none;tex
 .ask{display:grid;gap:10px;align-content:start}
 .ask>p{max-width:64ch}
 .note{border:var(--line);background:var(--mustard);border-radius:14px;padding:10px 14px;font-weight:500}
+.real{border-left:6px solid var(--teal);background:#e4f1f6;border-radius:6px 14px 14px 6px;padding:12px 16px;max-width:68ch}
+#toreal{justify-self:start;min-height:44px;padding:6px 16px;font-size:16px;border-radius:22px;background:#e4f1f6;color:var(--ink);box-shadow:inset 0 0 0 2px var(--teal)}
+#toreal::after{content:" ↓"}
+@media(min-width:960px){#toreal{display:none}}
+.real h2{font-size:18px;margin:0 0 4px}
+.real p{margin:0;font-size:16px}
 .quotes{display:grid;gap:10px;margin:0;padding:0;list-style:none}
 .quotes li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:start}
 .face{width:52px;height:52px}.face svg{border-radius:50%;background:var(--oat);border:var(--line)}
@@ -124,6 +140,11 @@ legend{padding:0 0 10px;font:700 20px/1.1 Gabarito,system-ui,sans-serif}
 .stage .on{position:absolute;inset:6% 0 3%;margin:auto;height:91%;width:auto;filter:none}
 @media(min-width:900px) and (orientation:landscape){.title{grid-template:minmax(0,1fr)/minmax(420px,5fr) 7fr}.title .poster{order:2}.start{display:grid;align-items:center;padding:24px 40px}}
 /* results */
+.ending{display:grid;gap:18px;background:var(--mustard);border:var(--line);border-radius:26px;padding:16px;align-items:center}
+.ending img{width:100%;height:auto;border:var(--line);border-radius:18px;display:block}
+.ending .said{display:grid;gap:12px;padding:4px 6px 8px;max-width:60ch}
+.ending .level{justify-self:start;background:var(--ink);color:var(--white);font-weight:700;border-radius:14px;padding:4px 14px}
+@media(min-width:800px){.ending:not(.plain){grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;padding:22px}}
 @media(min-width:700px){.verdict{grid-template-columns:260px minmax(0,1fr);gap:36px!important;padding:28px 36px!important}}
 .buyers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;margin:0;padding:0;list-style:none}
 .buyers li{border:var(--line);background:var(--white);border-radius:18px;padding:12px 16px;display:grid;gap:2px;align-content:start}
@@ -186,3 +207,35 @@ dialog .row{margin-top:18px}
 @media(prefers-reduced-motion:no-preference){.move:not(.flat) svg{animation:pop .5s .25s both}@keyframes pop{from{transform:scale(0)}70%{transform:scale(1.5)}}.track i:not(.was){transition:left .8s .15s cubic-bezier(.3,1.3,.5,1)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .zoom[data-pic="scene-8-charger"] img{object-position:100% 45%}
+.start .code{border:0;padding:0;flex:1 1 100%}
+.start .code summary{text-decoration:underline;text-underline-offset:3px;width:fit-content;display:flex;align-items:center}
+.start .code label{margin:6px 0}
+.start .code small{display:block}
+.start form button{min-width:180px}
+.ending .why span::before,.ending .why span.bad::before{color:var(--ink)}
+/* time and budget, under the supply chain strip */
+#top>.meters{padding-top:0;padding-bottom:8px;gap:18px}
+.meter{flex:1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;font-size:15px;line-height:1.2;color:var(--oat);min-width:0}
+.meter .name{font-weight:600}
+.meter b{color:var(--white);white-space:nowrap}
+.meter .fill{height:10px;border-radius:5px;background:#5a4d4a;overflow:hidden}
+.meter .fill{position:relative}
+.meter u{position:absolute;inset:0 auto 0 0;background:rgba(255,203,46,.4);border-right:2px solid var(--white);z-index:1}
+.meter.bad u{background:none}
+.meter i{position:relative;z-index:0;display:block;height:100%;border-radius:5px;background:#8fd19a;transition:width .8s ease}
+.meter.tight i{background:var(--mustard)}
+.meter.tight b{color:var(--mustard)}
+.meter.bad .fill{background:#e2603c}
+.meter.bad b{color:#ffab8c}
+@media(max-width:699px){#top>.meters{gap:14px}.meter{grid-template-columns:auto;gap:4px;font-size:14px}.meter .name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.meter .fill{height:7px;order:2}}
+@media(max-height:480px){#top{display:flex}#top>div{flex:1;margin:0}#top>div:first-child{flex:none;padding-right:0}#top>.meters{padding-block:8px}.chain{display:none}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+.tally{max-width:1208px;margin:0 auto 8px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.tally span{background:#dff0dc;border:var(--line);border-radius:20px;padding:6px 16px;font-weight:700}
+.tally span.late{background:#ffd3c2}
+.tally span.tight{background:var(--mustard)}
+.ending .why b{display:block}
+.ending .story{grid-column:1/-1;background:var(--white);border:var(--line);border-radius:18px;padding:18px 20px;display:grid;gap:10px;font-size:19px;line-height:1.5}
+.ending .story p{max-width:72ch}
+.opt input[type=checkbox]{border-radius:7px}
+@media(max-width:380px){.tally{gap:6px}.tally span{font-size:14px;padding:4px 9px}}

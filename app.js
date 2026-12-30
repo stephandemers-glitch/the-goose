@@ -8,7 +8,7 @@ const src = name => (window.PICS && PICS[name]) || `art/${name}.webp`;
 const pic = (name, w, h, alt = '') => `<img src="${src(name)}" width="${w}" height="${h}" alt="${alt}">`;
 
 /* ---------- saved game: just the seed and the list of choices, played back on load ---------- */
-const KEY = 'larkwell-goose-2';
+const KEY = 'larkwell-goose-6';
 let phase = 'title', g = null, picks = [], last = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state())); } catch {} };
 const state = () => ({ phase, code: g ? g.code : '', seed: g ? g.seed : 0, picks });
@@ -66,27 +66,35 @@ function quoteList(list, id, mood) {
     return `<li><span class="face">${face(who, mood)}</span><div><b>${c.name}</b> <small>${c.role}</small>${how && !['boss', 'glue'].includes(how) ? `<em style="display:block">${how}</em>` : `<q>${line}</q>`}</div></li>`; }).filter(Boolean);
   return `<ul class="quotes ${rows.length > 2 ? 'three' : rows.length > 1 ? 'two-up' : ''}">${rows.join('')}</ul>`;
 }
-function bar(d) {
+/* the supply chain strip: one stop for each stage, lit up as you reach it */
+function bar(d, before) {
+  const m = measures(g), day = daysLeft(m.w), money = moneyLeft(m.cost), full = [START.w * 7, COST_LIMIT - START.c], slack = [0, COST_LIMIT - COST_TARGET];
+  const was = before ? [daysLeft(before.w), moneyLeft(before.cost)] : [day, money];
+  const wide = (n, k) => Math.max(0, Math.min(100, (n + slack[k]) / full[k] * 100));
+  const meter = (n, k, name, word, state) => `<div class="meter ${state}"><span class="name">${name}</span><span class="fill" aria-hidden="true">${slack[k] ? `<u style="width:${slack[k] / full[k] * 100}%"></u>` : ''}<i style="width:${wide(was[k], k)}%" data-wide="${wide(n, k)}"></i></span><b>${word}</b></div>`;
   top_.hidden = false;
-  top_.innerHTML = `<div><span class="where">${d.no ? `Decision ${d.no} of 10` : 'Surprise'}</span><span class="tuner" aria-hidden="true"><i style="left:${d.from}%"></i></span><button class="small quiet" id="again" type="button">Start over</button></div>`;
-  requestAnimationFrame(() => requestAnimationFrame(() => { const i = $('.tuner i'); if (i) i.style.left = d.at + '%'; }));
+  top_.innerHTML = `<div><span class="where">${d.no ? `Decision ${d.no} of ${LAST_NO}` : d.label || 'Surprise'}</span><ol class="chain" aria-label="Supply chain">${STAGES.map((n, i) => `<li class="${i < d.stage ? 'done' : i === d.stage ? 'now' : ''}"${i === d.stage ? ' aria-current="step"' : ''}><i></i><span>${n}</span></li>`).join('')}</ol><button class="small quiet" id="again" type="button">Start over</button></div>
+  <div class="meters">${meter(day, 0, 'Time', dayWord(day).replace(/^n/, 'N'), day < 0 ? 'bad' : day < 10 ? 'tight' : '')}${meter(money, 1, 'Budget', moneyWord(money), { ok: '', grumble: 'tight', bad: 'bad' }[moneyZone(money)])}</div>`;
   $('#again').onclick = askRestart;
+  requestAnimationFrame(() => requestAnimationFrame(() => top_.querySelectorAll('[data-wide]').forEach(i => i.style.width = i.dataset.wide + '%')));
 }
+/* a surprise belongs to the stage you have just finished */
+const stageOf = step => { while (step > 0 && !ORDER[step].d) step--; return ORDER[step].d.stage; };
 function askRestart() {
   let d = $('#restart');
   if (!d) { d = document.createElement('dialog'); d.id = 'restart'; d.innerHTML = '<h2>Start over?</h2><p style="margin-top:8px">This run will be lost.</p><div class="row"><button id="yes" type="button">Start over</button><button id="no" class="quiet" type="button">Keep playing</button></div>'; document.body.append(d); $('#yes').onclick = () => { d.close(); restart(); }; $('#no').onclick = () => d.close(); }
   d.showModal();
 }
-function restart() { phase = 'title'; g = null; picks = []; last = null; needle = 0; go(); }
-let needle = 0;
+function restart() { phase = 'title'; g = null; picks = []; last = null; go(); }
 
 /* ---------- screens ---------- */
 function title() {
   top_.hidden = true;
   app.innerHTML = `<div class="title"><div class="poster">${scene('scene-title', 0, null)}<button class="honk ${has('scene-title') ? 'over' : ''}" type="button" aria-label="Honk">${has('scene-title') ? '' : goose(true, {})}</button></div>
   <section class="start"><div><h1 tabindex="-1">The Goose</h1><p class="lede">Your CEO just promised the world a green phone. You have to make it. Everyone has an opinion.</p>
-  <form id="f"><label for="code">Class code, if you have one<input id="code" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button>Start</button></form>
-  <small>Takes about 20 minutes. A class code can be any word. Everyone who types the same one gets the same three surprises.</small></div></section></div>`;
+  <form id="f"><button>Start</button>
+  <details class="code"><summary>Playing with a class?</summary><label for="code">Class code (optional)<input id="code" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false"></label><small>Pick any word. Everyone who types the same one gets the same three surprises.</small></details></form>
+  <small>Takes about 20 minutes. You don’t need an account or a code.</small></div></section></div>`;
   $('#f').onsubmit = e => { e.preventDefault(); g = newGame($('#code').value); picks = []; phase = 'meet'; go(); };
   const h = $('.honk'); if (h) h.onclick = () => { honk(); const i = $('.poster>img') || h; i.classList.remove('on'); void i.offsetWidth; i.classList.add('on'); };
 }
@@ -98,23 +106,25 @@ function meet() {
   top_.hidden = true;
   app.innerHTML = `<div class="wide"><h1 tabindex="-1">Welcome to Larkwell, Product Manager</h1>
   <p style="max-width:64ch">Larkwell has made radios and alarm clocks for 75 years. Last night our CEO, Margaux, went off script on stage and promised “our greenest product ever, in shops by the holidays!” Four million people have watched the clip.</p>
-  <p style="max-width:64ch">She meant the Goose, our first phone. It honks when the battery is low, and nobody can turn that off. It’s your job to get it made for under $210 so it can sell for $399, on a crowded shelf.</p>
-  <p style="max-width:64ch">One more thing. Since 1988, everything we make has charged with our own cable, called Gaggle wire. The plug is shaped like a webbed foot, and it fits nothing else. People have feelings about it.</p>
+  <p style="max-width:64ch">She meant the Goose, our first phone. It honks when the battery is low, and nobody can turn that off. It’s your job to get it made so it can sell for $399, on a crowded shelf.</p>
+  <p style="max-width:64ch"><b>Watch two things.</b> You have <b>${daysLeft(g.w)} days</b> to spare before the holidays, and one day late is late. The Goose costs $${START.c} to make today, and Farah’s target is $${COST_TARGET}, so you have <b>$${COST_TARGET - START.c} a phone</b> to spend. Saving one often uses up the other.</p>
+  ${quoteList([['farah', `It’s our first phone, so I’ll forgive 5%. That’s $${COST_LIMIT}, and not a dollar more. On the second one, I won’t forgive anything.`]])}
+  <p style="max-width:64ch">One more thing. Everything we make charges with our own cable, called Gaggle wire. It fits nothing else. People have feelings about it.</p>
   <ul class="shelf">${[[goose(true, {}), 'The Goose', '$399', 'Honks'], [rival('pomme'), 'Pomme 19', '$999', '“Finally. Rounder.”'], [rival('tristella'), 'Tristella Nebula', '$849', 'Has everything. Twice.'], [rival('millet'), 'Millet 15 Lite', '$249', '“Same phone. Less money.”']].map(([p, n, c, l]) => `<li>${p}<b>${n}</b><span class="num">${c}</span><span>${l}</span></li>`).join('')}</ul>
-  <div class="two"><div class="panel"><h2>Seven dials, no score</h2><p>You’ll make ten decisions. After each one, these move. Every choice helps something and hurts something, and some effects only show up later.</p>${dialList(measures(g))}</div>
-  <div class="panel"><h2>What’s ahead</h2><p>Your colleagues will argue. Each of them is right about something. Three surprises will interrupt you. At the end, ten shoppers decide what to buy.</p>${quoteList([['margaux', 'I’ve already said it on stage.']])}</div></div>
+  <div class="two"><div class="panel"><h2>Seven dials, no score</h2><p>You’ll make eleven decisions. After each one, these move. Every choice helps something and hurts something, and some effects only show up later.</p>${dialList(measures(g))}</div>
+  <div class="panel"><h2>What’s ahead</h2><p>You’ll follow the supply chain from design to resale. The strip at the top shows where you are, and each decision names the team that usually makes it. Three surprises will interrupt you. At the end, ten shoppers decide what to buy.</p>${quoteList([['margaux', 'I’ve already said it on stage.']])}</div></div>
   <div class="go"><button id="next" type="button">Open the first folder</button></div></div>`;
   $('#next').onclick = () => { phase = 'play'; go(); };
 }
-const at = s => { const n = s.kind === 'event' ? [3, 6, 8][s.slot - 1] + .5 : s.d.no; return (n - 1) / 9 * 100; };
 function play() {
   const s = current(g);
   if (!s) { phase = 'results'; save(); return results(); }
-  const ev = s.kind === 'event', x = ev ? s.e : s.d, hard = ev && x.hard(g), pos = at(s);
-  bar({ no: ev ? 0 : x.no, from: needle, at: pos }); needle = pos;
+  if (s.kind === 'catch') return catching(s);
+  const ev = s.kind === 'event', x = ev ? s.e : s.d, hard = ev && x.hard(g);
+  bar({ no: ev ? 0 : x.no, stage: stageOf(g.step) });
   const note = !ev && x.note && x.note(g), n = x.options.length;
   app.innerHTML = `<div class="play ${ev ? 'event' : ''}"><div class="side"><div class="stage">${scene(ev ? 'scene-event' : x.scene, ev ? -1 : x.no - 1, g.pick)}</div><div class="panel dials-box"><h3>Your Goose so far</h3>${dialList(measures(g))}</div></div>
-  <div class="ask">${ev ? `<span class="flash">Surprise ${s.slot} of 3</span>` : ''}<h1 tabindex="-1">${val(x.title, g)}</h1><p>${val(x.text, g)}</p>${ev ? `<p class="note">${val(hard ? x.hardText : x.softText, g)}</p>` : note ? `<p class="note">${note}</p>` : ''}
+  <div class="ask">${ev ? `<span class="flash">Surprise ${s.slot} of 3</span>` : `<p class="team"><b>${STAGES[x.stage]}</b> Usually decided by ${x.team}</p>`}<h1 tabindex="-1">${val(x.title, g)}</h1><p>${val(x.text, g)}</p>${ev ? `<p class="note">${val(hard ? x.hardText : x.softText, g)}</p>` : note ? `<p class="note">${note}</p>` : ''}
   ${quoteList(x.quotes, x.id)}
   <form id="f" class="options ${x.stickers ? 'stickers' : n === 3 ? 'trio' : 'even'}"><fieldset><legend>${ev ? 'How do you respond?' : x.stickers ? 'Pick one sticker' : 'What’s your call?'}</legend>${x.options.map(o => `<label class="opt"><input type="radio" name="o" id="o-${o.id}" value="${o.id}"><strong>${o.name}</strong>${o.plain ? ` <span class="plain" style="display:block">${o.plain}</span>` : ''}${o.up ? `<ul><li>${val(o.up, g)}</li><li class="down">${val(o.down, g)}</li></ul>` : ''}</label>`).join('')}</fieldset>
   <div class="go"><button id="lock" type="button">See the choices</button></div></form></div></div>`;
@@ -125,25 +135,53 @@ function play() {
   $('#f').onchange = () => { seen.disconnect(); lock.type = 'submit'; const o = x.options.find(o => o.id === $('input[name=o]:checked').value); $('#lock').disabled = false; $('#lock').textContent = 'Go with: ' + o.name; };
   $('#f').onsubmit = e => { e.preventDefault(); const r = $('input[name=o]:checked'); if (!r) return; last = choose(g, r.value); picks.push(r.value); phase = 'outcome'; go(); };
 }
+/* the catch-up screen: pick any mix, and watch the date move */
+function catching(s) {
+  const day = daysLeft(g.w), open = rescues(g), last_ = s.slot === 2;
+  bar({ label: 'Running late', stage: stageOf(g.step) });
+  app.innerHTML = `<div class="play event"><div class="side"><div class="stage">${scene('scene-event', -1, g.pick)}</div><div class="panel dials-box"><h3>Your Goose so far</h3>${dialList(measures(g))}</div></div>
+  <div class="ask"><span class="flash">${last_ ? 'Last chance' : 'Running late'}</span><h1 tabindex="-1">You’re going to miss the holidays by ${nDays(-day)}</h1><p>${last_ ? 'This is the last chance to win time back, with whatever you haven’t tried yet.' : 'You can try to win time back, but nothing here is free, and nobody can promise exactly how many days you’ll get. Pick as many as you like, or launch late.'}</p>
+  ${quoteList(last_ ? [['margaux', 'I have said “holidays” on six podcasts.'], ['farah', 'I have the invoices from the last time we hurried.']] : [['margaux', 'The holidays do not move. I asked.'], ['ines', 'Whatever you skip now, I’ll meet later.'], ['arjun', 'Late is also a choice. I’m only mentioning it.']])}
+  <form id="f" class="options even catch"><fieldset><legend>How do you catch up?</legend>${open.map(r => `<label class="opt"><input type="checkbox" name="o" id="o-${r.id}" value="${r.id}"><strong>${val(r.name, g)}</strong><ul><li>Wins back ${r.range(g).join(' to ')} days</li><li class="down">${r.down}</li></ul></label>`).join('')}</fieldset>
+  <div class="go"><p class="tally" role="status"></p><button id="lock" type="button">See the choices</button></div></form></div></div>`;
+  const lock = $('#lock'), box = $('fieldset'), tally = $('.tally');
+  const picked = () => open.filter(r => $('#o-' + r.id).checked);
+  const show = () => { const [lo, hi] = [0, 1].map(k => day + picked().reduce((n, r) => n + r.range(g)[k], 0)); const cost = picked().reduce((n, r) => n + r.fx(g).reduce((t, f) => t + (f[0] === 'c' ? f[1] : 0), 0), measures(g).cost), left = moneyLeft(cost); tally.innerHTML = `<span class="${hi < 0 ? 'late' : lo < 0 ? 'tight' : ''}">${spanWord(lo, hi).replace(/^n/, 'N')}</span><span class="${{ ok: '', grumble: 'tight', bad: 'late' }[moneyZone(left)]}">${moneyWord(left)}</span>`; lock.type = 'submit'; lock.textContent = picked().length ? 'Go with this plan' : 'Pick none and launch late'; };
+  show(); lock.type = 'button'; lock.textContent = 'See the choices';
+  const seen = new IntersectionObserver(es => { if (es[es.length - 1].isIntersecting) { seen.disconnect(); show(); } }, { rootMargin: '0px 0px -190px 0px' });
+  seen.observe(box);
+  lock.onclick = () => { if (lock.type === 'button') box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
+  $('#f').onchange = () => { seen.disconnect(); show(); };
+  $('#f').onsubmit = e => { e.preventDefault(); const id = picked().map(r => r.id).join('+') || 'none'; last = choose(g, id); picks.push(id); phase = 'outcome'; go(); };
+}
+/* the true story behind a surprise, with its links */
+const realNote = id => { const t = val(REAL[id], g); return t ? `<aside class="real"><h2>This really happened</h2><p>${t.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')}</p></aside>` : ''; };
 function outcome() {
   const ahead = ORDER.slice(g.step).find(s => s.d && s.d.scene !== (ORDER[g.step - 1].d || {}).scene); // fetch the next picture early, for slow wifi
   if (ahead && has(ahead.d.scene)) new Image().src = src(ahead.d.scene);
-  const done = ORDER[g.step - 1], ev = done.kind === 'event', x = ev ? null : done.d;
-  const pos = at(ev ? done : { kind: 'decision', d: x });
-  bar({ no: ev ? 0 : x.no, from: pos, at: pos }); needle = pos;
+  const done = ORDER[g.step - 1], ev = done.kind !== 'decision', x = ev ? null : done.d;
+  bar({ no: ev ? 0 : x.no, label: done.kind === 'catch' ? 'Catching up' : '', stage: stageOf(g.step - 1) }, last.before);
+  // Farah speaks up when a choice pushes the cost into a new zone
+  const zone = [last.before, last.now].map(m => moneyZone(moneyLeft(m.cost))), farah = last.now.cost > last.before.cost && zone[0] !== zone[1] && ['farah', FARAH[zone[1]]];
   const next = current(g), nothing = !last.changes.length;
   const moves = dialList(last.now, last.before, last.changes);
+  const real = done.kind === 'event' ? realNote(g.events[done.slot - 1]) : '';
   app.innerHTML = `<div class="play outcome ${ev ? 'event' : ''}"><div class="side"><div class="stage">${scene(ev ? 'scene-event' : x.id === 'build' ? 'your-goose' : x.scene, ev ? -1 : x.no - 1, g.pick)}</div>${nothing ? '' : `<div class="panel dials-box"><h3>What moved</h3>${moves}</div>`}</div>
-  <div class="ask"><h1 tabindex="-1">${last.name}</h1><p class="after">${last.after}</p>${last.say ? quoteList([last.say], '', MOOD[last.id]) : ''}${nothing ? '' : `<div class="panel moves"><h2>What moved</h2>${moves}</div>`}
+  <div class="ask"><h1 tabindex="-1">${last.name}</h1><p class="after">${last.after}</p>${real ? '<button id="toreal" type="button">This really happened</button>' : ''}${last.say && !(farah && last.say[0] === 'farah') ? quoteList([last.say], '', MOOD[last.id]) : ''}${farah ? quoteList([farah], '', 'worried') : ''}${nothing ? '' : `<div class="panel moves"><h2>What moved</h2>${moves}</div>`}${real}
   <div class="go"><button id="next" type="button">${!next ? 'Put the Goose on sale' : 'Next'}</button></div></div></div>`;
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('[data-to]').forEach(i => i.style.left = i.dataset.to + '%')));
+  if (real) $('#toreal').onclick = () => $('.real').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   $('#next').onclick = () => { phase = current(g) ? 'play' : 'results'; go(); };
 }
 let R = null;
+function endCard(e) {
+  const p = 'end-' + e.id;
+  return `<section class="ending ${has(p) ? '' : 'plain'}">${has(p) ? pic(p, 1200, 900, SCENE_TEXT[p] || '') : ''}<div class="said"><p class="level">${e.level}</p><h1 tabindex="-1">${e.name}</h1><p>${e.text}</p>${e.causes.length ? `<div class="why"><b>What tipped it</b>${e.causes.map(w => `<span class="${w.good ? '' : 'bad'}">${w.why}</span>`).join('')}</div>` : ''}</div><div class="story"><h2>How it happened</h2>${e.story.map(p => `<p>${p.replace('USB-C', '<span style="white-space:nowrap">USB-C</span>')}</p>`).join('')}</div></section>`;
+}
 function results() {
   top_.hidden = true;
   if (!g.v) R = finish(g);
-  const m = R.m, p = g.pick, late = m.w < 0, tot = m.making + m.moving + m.using, pc = n => Math.round(n / tot * 100), silent = p.loud === 'silent';
+  const m = R.m, p = g.pick, late = daysLeft(m.w) < 0, tot = m.making + m.moving + m.using, pc = n => Math.round(n / tot * 100), silent = p.loud === 'silent';
   const wanted = R.shoppers.filter(s => s.took === 'none').length;
   const parts = [['Making it', m.making, '#f58220'], ['Charging it', m.using, '#ffcb2e'], ['Moving it', m.moving, '#2f8dcb']];
   const talk = [
@@ -151,9 +189,11 @@ function results() {
     'Some shoppers would rather keep the phone they already have. Is that a failure for Larkwell, or the greenest result of all?',
     m.p < 5 ? 'The people who built your phone came off badly. Who should fix that: the factory, Larkwell, the government or the customer?' : 'Compare with someone who chose a different factory. Who ended up paying for the difference?',
     p.cable === 'gaggle' ? 'You kept a cable that only fits Larkwell. What do you own that only works with one brand? Who does that help?' : 'You gave up Larkwell’s own cable, so millions of old ones are now waste. When is it worth throwing things away to switch to something better?',
+    ...(moneyLeft(m.cost) < 0 ? ['Farah will forgive 5% on a first phone and nothing on the second. Why should a first try get more room than the next one?'] : []),
     'Which one choice would you change, and who would be unhappy about it?'];
-  app.innerHTML = `<div class="wide" style="padding-bottom:40px"><h1 tabindex="-1">The Goose is on sale${late ? `, ${R.rows[2].word}` : ', in time for the holidays'}. ${R.sold} of 10 shoppers bought one.</h1>
-  <p style="max-width:64ch">It cost $${Math.round(m.cost)} to make and sells for $${m.price}. ${m.price > 399 ? 'Going over budget pushed the price up.' : ''} ${wanted ? `${wanted} more wanted one, but Fernlight couldn’t build enough.` : ''} There’s no total score, because Larkwell can’t agree on what winning means.</p>
+  app.innerHTML = `<div class="wide" style="padding-bottom:40px">${endCard(R.ending)}
+  <h2>The Goose is on sale${late ? `, ${R.rows[2].word}` : ', in time for the holidays'}. ${R.sold} of 10 shoppers bought one.</h2>
+  <p style="max-width:64ch">It cost $${Math.round(m.cost)} to make and sells for $${m.price}. ${m.price > 399 ? 'Going over budget pushed the price up.' : ''} ${wanted ? `${wanted} more wanted one, but Fernlight couldn’t build enough.` : ''}</p>
   ${has('scene-results') ? `<div class="stage finale">${scene('scene-results', 0, null)}</div>` : ''}
   <ul class="buyers">${R.shoppers.map(s => `<li class="${s.took}"><span class="took">${s.took === 'goose' ? 'The Goose' : s.took === 'none' ? 'Went home with nothing' : RIVAL[s.took]}</span><span>“${s.why}”</span><small>${s.name}, who wanted: ${s.want[0].toLowerCase() + s.want.slice(1)}</small></li>`).join('')}</ul>
   <section class="verdict ${silent ? 'off' : ''}"><div class="box">${has('box-goose') ? pic('box-goose', 320, 480) : ''}<span class="sticker">${claimName(g)}</span></div><div class="said"><h2>${silent ? 'You took the sticker off. It would have been: ' + VERDICT[R.verdict.key].toLowerCase() : VERDICT[R.verdict.key]}</h2><p style="max-width:60ch">${R.verdict.why}</p>${p.loud === 'shout' && R.verdict.key !== 'proven' ? '<p style="max-width:60ch">You shouted it with no detail, so people had to find that out for themselves.</p>' : p.loud === 'explain' && R.verdict.key !== 'false' ? '<p style="max-width:60ch">You showed the numbers, including the bad ones. That earned you some trust.</p>' : ''}</div></section>
@@ -164,12 +204,12 @@ function results() {
   <section class="talk"><h2>Talk about it</h2><ol>${talk.map(t => `<li>${t}</li>`).join('')}</ol></section>
   <div class="row"><button id="re" type="button">Play again</button><button id="copy" class="quiet" type="button">Copy my results</button></div>
   ${g.coded ? `<p>Your class code was “${esc(g.code)}”.</p>` : ''}
-  <details><summary>What’s real and what’s made up</summary><p style="margin-top:8px;max-width:64ch">Larkwell, the other phones, the manufacturers, the people, and every cost, date and score are invented. The kilograms are rough game numbers, shaped to match the pattern in real phone studies. These facts are real:</p><ul>${SOURCES.map(([a, b, u]) => `<li>${a}: <a href="${u}" target="_blank" rel="noopener">${b}</a></li>`).join('')}</ul></details></div>`;
+  <details><summary>What’s real and what’s made up</summary><p style="margin-top:8px;max-width:64ch">Larkwell, the other phones, the manufacturers, the people, and every cost, date and score are invented. The kilograms are rough game numbers, shaped to match the pattern in real phone studies. The “This really happened” notes are true, and each one links to where it was reported. These facts are real too:</p><ul>${SOURCES.map(([a, b, u]) => `<li>${a}: <a href="${u}" target="_blank" rel="noopener">${b}</a></li>`).join('')}</ul></details></div>`;
   $('#re').onclick = restart;
   $('#copy').onclick = async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(summary()); b.textContent = 'Copied'; } catch { b.textContent = 'Copying is blocked here'; } };
 }
 function summary() {
-  return ['The Goose: my results' + (g.coded ? ` (class code ${g.code})` : ''), '', ...DECISIONS.filter(d => g.pick[d.id]).map(d => `${d.short}: ${d.options.find(o => o.id === g.pick[d.id]).name}`), '', ...g.events.map((id, i) => { const e = EVENTS.find(e => e.id === id); return `Surprise ${i + 1}, ${e.title}: ${e.options.find(o => o.id === g.pick['event' + (i + 1)]).name}`; }), '', ...R.rows.map(r => `${r.name}: ${r.word}`), '', `${R.sold} of 10 shoppers bought a Goose at $${R.m.price}`, `Sticker verdict: ${VERDICT[R.verdict.key]}`].join('\n');
+  return ['The Goose: my results' + (g.coded ? ` (class code ${g.code})` : ''), `My ending: ${R.ending.name} (${R.ending.level.toLowerCase()})`, '', ...R.ending.story, '', ...DECISIONS.filter(d => g.pick[d.id]).map(d => `${d.short}: ${d.options.find(o => o.id === g.pick[d.id]).name}`), '', ...g.events.map((id, i) => { const e = EVENTS.find(e => e.id === id); return `Surprise ${i + 1}, ${e.title}: ${e.options.find(o => o.id === g.pick['event' + (i + 1)]).name}`; }), ...[1, 2].filter(n => g.pick['catch' + n]).map(n => `Catching up: ${g.pick['catch' + n] === 'none' ? 'launched late' : g.pick['catch' + n].split('+').map(id => val(RESCUES.find(r => r.id === id).name, g)).join(', ')}`), '', ...R.rows.map(r => `${r.name}: ${r.word}`), '', `${R.sold} of 10 shoppers bought a Goose at $${R.m.price}`, `Sticker verdict: ${VERDICT[R.verdict.key]}`].join('\n');
 }
 
 /* a larger view of any scene; on a phone it scrolls sideways */
