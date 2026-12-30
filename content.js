@@ -835,3 +835,12 @@ const SOURCES = [
   ['Plastic wrap not belonging in most home recycling bins', 'US Environmental Protection Agency', 'https://www.epa.gov/recycle/how-do-i-recycle-common-recyclables'],
   ['Seven years of spare parts', 'iFixit on the European rules', 'https://www.ifixit.com/News/111220/ecodesign-for-smartphones-now-in-effect']
 ];
+
+/* ABOUT THE CREATOR. While ready is false, the public site hides this and only private copies show it.
+   link: a full https address, or '' for none. */
+const CREATOR = {
+  ready: true,
+  title: 'Who made this?',
+  text: 'Hi, I’m Stephan Demers. I’ve spent nearly 20 years working for world-class organizations in medical devices, energy, fashion and consumer electronics. For the last ten, I’ve also taught co-workers, high schoolers and middle schoolers why sustainable choices are harder than they look. The Goose is the silly version. Using it with a class or a team? I’d love to hear how it goes.',
+  link: 'https://www.linkedin.com/in/spdemers/', linkText: 'Connect with me on LinkedIn'
+};

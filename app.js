@@ -103,6 +103,15 @@ function askRestart() {
 }
 function restart() { left(); phase = 'title'; g = null; picks = []; last = null; go(); }
 
+/* the creator's note, on the last page and behind a small link on the first */
+const maker = CREATOR.ready || !/\.github\.io$/.test(location.hostname) && location.protocol !== 'file:';
+const makerNote = () => `<p style="max-width:64ch">${esc(CREATOR.text)}</p>${CREATOR.link ? `<p><a href="${esc(CREATOR.link)}" target="_blank" rel="noopener">${esc(CREATOR.linkText)}</a></p>` : ''}`;
+function showMaker() {
+  let d = $('#maker');
+  if (!d) { d = document.createElement('dialog'); d.id = 'maker'; d.innerHTML = `<h2>${esc(CREATOR.title)}</h2><div class="makernote">${makerNote()}</div><div class="row"><button type="button">Close</button></div>`; document.body.append(d); d.querySelector('button').onclick = () => d.close(); d.onclick = e => { if (e.target === d) d.close(); }; }
+  d.showModal();
+}
+
 /* ---------- screens ---------- */
 function title() {
   top_.hidden = true;
@@ -111,9 +120,10 @@ function title() {
   ${dare ? `<p class="note dare">A friend got <b>“${endName(dare.end)}”</b> and is challenging you to ${dare.end === 'golden' ? 'match it' : 'do better'}. You’ll face the same surprises, unless your choices steer around one.</p>` : ''}
   <form id="f"><button>${dare ? 'Take the challenge' : 'Start'}</button>${paused ? '<button id="back" class="quiet" type="button">Back to my own game</button>' : ''}
   <details class="code"${dare ? ' hidden' : ''}><summary>Playing with a class?</summary><label for="code">Class code (optional)<input id="code" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false"></label><small>Pick any word. Everyone who types the same one gets the same three surprises.</small></details></form>
-  <small>Takes 10 to 15 minutes. You don’t need an account or a code. The game records your choices so it can be improved, but not your name, email or class code.</small></div></section></div>`;
+  <small>Takes 10 to 15 minutes. You don’t need an account or a code. The game records your choices so it can be improved, but not your name, email or class code.${maker ? ` <button id="who" class="textlink" type="button">${esc(CREATOR.title)}</button>` : ''}</small></div></section></div>`;
   $('#f').onsubmit = e => { e.preventDefault(); g = newGame(dare ? '' : $('#code').value); if (dare) { g.seed = dare.seed; g.luck = dice(g.seed ^ 77)(); g.friend = { events: dare.events, end: dare.end }; } picks = []; phase = 'meet'; R = null; last = null; Counter.begin(record('Started'), !!dare); noDare(); go(); };
   if (paused) $('#back').onclick = () => { load(paused); noDare(); go(); };
+  if (maker) $('#who').onclick = showMaker;
   const h = $('.honk'); if (h) h.onclick = () => { honk(); const i = $('.poster>img') || h; i.classList.remove('on'); void i.offsetWidth; i.classList.add('on'); };
 }
 function honk() {
@@ -223,6 +233,7 @@ function results() {
   <section class="talk"><h2>Talk about it</h2><ol>${talk.map(t => `<li>${t}</li>`).join('')}</ol></section>
   <div class="row"><button id="re" type="button">Play again</button><button id="copy" class="quiet" type="button">Copy my results</button></div>
   ${g.coded ? `<p>Your class code was “${esc(g.code)}”.</p>` : ''}
+  ${maker ? `<section class="makernote"><h2>${esc(CREATOR.title)}</h2>${makerNote()}</section>` : ''}
   <details><summary>What this game records</summary><p style="margin-top:8px;max-width:64ch">When you play, the game sends your choices, your ending, how long you took, how far you got, whether you’re on a phone, tablet or computer, whether you came from a friend’s challenge, whether you tapped a share button, and anything you write in the feedback box. They go to a private Google Sheet, which helps improve the game. It never sends your name, your email or your class code.</p></details>
   <details><summary>What’s real and what’s made up</summary><p style="margin-top:8px;max-width:64ch">Larkwell, the other phones, the manufacturers, the people, and every cost, date and score are invented. The kilograms are rough game numbers, shaped to match the pattern in real phone studies. The “This really happened” notes are true, and each one links to where it was reported. These facts are real too:</p><ul>${SOURCES.map(([a, b, u]) => `<li>${a}: <a href="${u}" target="_blank" rel="noopener">${b}</a></li>`).join('')}</ul></details></div>`;
   $('#re').onclick = restart;

@@ -271,3 +271,8 @@ dialog .row{margin-top:18px}
 a.button{display:inline-flex;align-items:center;font:600 19px/1.1 Gabarito,system-ui,sans-serif;min-height:52px;padding:12px 28px;border-radius:26px;color:var(--ink);text-decoration:none;box-shadow:inset 0 0 0 2px var(--ink)}
 .dare{max-width:46ch}
 @media(max-width:599px){.share button{flex:1 1 100%}.sharebox .row>*{flex:1 1 100%;justify-content:center}}
+/* about the creator */
+.makernote{display:grid;gap:8px}
+dialog .makernote{margin-top:10px}
+button.textlink{display:inline-block;background:none;color:var(--teal);font:inherit;font-weight:600;min-height:0;padding:8px 0;border-radius:4px;text-decoration:underline;text-underline-offset:3px}
+button.textlink:hover{background:none;color:var(--ink)}
