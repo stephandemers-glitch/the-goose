@@ -239,3 +239,9 @@ dialog .row{margin-top:18px}
 .ending .story p{max-width:72ch}
 .opt input[type=checkbox]{border-radius:7px}
 @media(max-width:380px){.tally{gap:6px}.tally span{font-size:14px;padding:4px 9px}}
+
+/* feedback box on the last page */
+.feedback form{display:grid;gap:10px}
+.feedback label{font-weight:600}
+.feedback textarea{font:500 17px/1.45 Figtree,system-ui,sans-serif;width:100%;min-height:120px;border:2px solid var(--ink);border-radius:16px;background:#fff;color:var(--ink);padding:12px 14px;resize:vertical}
+.feedback #fbs:empty{display:none}

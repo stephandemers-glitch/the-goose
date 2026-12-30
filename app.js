@@ -85,7 +85,7 @@ function askRestart() {
   if (!d) { d = document.createElement('dialog'); d.id = 'restart'; d.innerHTML = '<h2>Start over?</h2><p style="margin-top:8px">This run will be lost.</p><div class="row"><button id="yes" type="button">Start over</button><button id="no" class="quiet" type="button">Keep playing</button></div>'; document.body.append(d); $('#yes').onclick = () => { d.close(); restart(); }; $('#no').onclick = () => d.close(); }
   d.showModal();
 }
-function restart() { phase = 'title'; g = null; picks = []; last = null; go(); }
+function restart() { left(); phase = 'title'; g = null; picks = []; last = null; go(); }
 
 /* ---------- screens ---------- */
 function title() {
@@ -94,8 +94,8 @@ function title() {
   <section class="start"><div><h1 tabindex="-1">The Goose</h1><p class="lede">Your CEO just promised the world a green phone. You have to make it. Everyone has an opinion.</p>
   <form id="f"><button>Start</button>
   <details class="code"><summary>Playing with a class?</summary><label for="code">Class code (optional)<input id="code" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false"></label><small>Pick any word. Everyone who types the same one gets the same three surprises.</small></details></form>
-  <small>Takes about 20 minutes. You don’t need an account or a code.</small></div></section></div>`;
-  $('#f').onsubmit = e => { e.preventDefault(); g = newGame($('#code').value); picks = []; phase = 'meet'; go(); };
+  <small>Takes about 10 minutes. You don’t need an account or a code. The game records your choices so it can be improved, but not your name, email or class code.</small></div></section></div>`;
+  $('#f').onsubmit = e => { e.preventDefault(); g = newGame($('#code').value); picks = []; phase = 'meet'; Counter.begin(record('Started')); go(); };
   const h = $('.honk'); if (h) h.onclick = () => { honk(); const i = $('.poster>img') || h; i.classList.remove('on'); void i.offsetWidth; i.classList.add('on'); };
 }
 function honk() {
@@ -181,6 +181,7 @@ function endCard(e) {
 function results() {
   top_.hidden = true;
   if (!g.v) R = finish(g);
+  Counter.finish(record('Finished'));
   const m = R.m, p = g.pick, late = daysLeft(m.w) < 0, tot = m.making + m.moving + m.using, pc = n => Math.round(n / tot * 100), silent = p.loud === 'silent';
   const wanted = R.shoppers.filter(s => s.took === 'none').length;
   const parts = [['Making it', m.making, '#f58220'], ['Charging it', m.using, '#ffcb2e'], ['Moving it', m.moving, '#2f8dcb']];
@@ -198,19 +199,48 @@ function results() {
   <ul class="buyers">${R.shoppers.map(s => `<li class="${s.took}"><span class="took">${s.took === 'goose' ? 'The Goose' : s.took === 'none' ? 'Went home with nothing' : RIVAL[s.took]}</span><span>“${s.why}”</span><small>${s.name}, who wanted: ${s.want[0].toLowerCase() + s.want.slice(1)}</small></li>`).join('')}</ul>
   <section class="verdict ${silent ? 'off' : ''}"><div class="box">${has('box-goose') ? pic('box-goose', 320, 480) : ''}<span class="sticker">${claimName(g)}</span></div><div class="said"><h2>${silent ? 'You took the sticker off. It would have been: ' + VERDICT[R.verdict.key].toLowerCase() : VERDICT[R.verdict.key]}</h2><p style="max-width:60ch">${R.verdict.why}</p>${p.loud === 'shout' && R.verdict.key !== 'proven' ? '<p style="max-width:60ch">You shouted it with no detail, so people had to find that out for themselves.</p>' : p.loud === 'explain' && R.verdict.key !== 'false' ? '<p style="max-width:60ch">You showed the numbers, including the bad ones. That earned you some trust.</p>' : ''}</div></section>
   ${quoteList(R.cast).replace('three', 'two-up')}
+  <section class="panel feedback"><h2>What did you think?</h2><form id="fb"><label for="fbt">What worked, what confused you, and what would you change?</label><textarea id="fbt" rows="4" maxlength="2000"></textarea><small>This is anonymous, so please leave out names and contact details.</small><div class="row"><button>Send feedback</button></div></form><p id="fbs" role="status"></p></section>
   <section><h2>The Goose’s full record</h2><ul class="record" style="margin-top:12px">${R.rows.map(r => `<li><h3>${r.name}</h3><span class="num">${r.word}</span><span class="track" aria-hidden="true"><i style="left:${r.at}%"></i></span><div class="why">${r.why.map(w => `<span class="${w.good ? '' : 'bad'}">${w.why}</span>`).join('')}</div></li>`).join('')}</ul></section>
   <div class="two"><section class="panel"><h2>Where the emissions came from</h2><div class="stack" aria-hidden="true">${parts.map(([, n, c]) => `<i style="width:${n / tot * 100}%;background:${c}"></i>`).join('')}</div><ul class="keys">${parts.map(([n, v, c]) => `<li><i style="background:${c}"></i>${n} ${pc(v)}%</li>`).join('')}</ul><p>Your Goose stays in use for about ${m.years.toFixed(1)} years. That works out at ${Math.round(m.perYear)} kg of emissions for each year someone uses it. An ordinary phone in this game is ${TYPICAL} kg. Most of it comes from making the phone, so keeping one longer makes a big difference. In one real phone study, using it for five years instead of three cut the emissions for each year by 28%.</p></section>
   ${R.echo ? `<section class="echo"><h2>${R.echo.times.length > 1 ? 'The choice that kept coming back' : 'The choice that came back'}</h2><p style="margin-top:8px">On decision ${R.echo.decision.no}, you chose “${R.echo.option.name}”. It:</p><ul>${R.echo.times.map(t => `<li>${t}</li>`).join('')}</ul></section>` : '<section class="echo"><h2>Nothing came back to bite you</h2><p style="margin-top:8px">Your early choices never tripped up a later one this time. Try a different start and see how long that lasts.</p></section>'}</div>
   <section class="talk"><h2>Talk about it</h2><ol>${talk.map(t => `<li>${t}</li>`).join('')}</ol></section>
   <div class="row"><button id="re" type="button">Play again</button><button id="copy" class="quiet" type="button">Copy my results</button></div>
   ${g.coded ? `<p>Your class code was “${esc(g.code)}”.</p>` : ''}
+  <details><summary>What this game records</summary><p style="margin-top:8px;max-width:64ch">When you play, the game sends your choices, your ending, how long you took, how far you got, whether you’re on a phone, tablet or computer, and anything you write in the feedback box. They go to a private Google Sheet, which helps improve the game. It never sends your name, your email or your class code.</p></details>
   <details><summary>What’s real and what’s made up</summary><p style="margin-top:8px;max-width:64ch">Larkwell, the other phones, the manufacturers, the people, and every cost, date and score are invented. The kilograms are rough game numbers, shaped to match the pattern in real phone studies. The “This really happened” notes are true, and each one links to where it was reported. These facts are real too:</p><ul>${SOURCES.map(([a, b, u]) => `<li>${a}: <a href="${u}" target="_blank" rel="noopener">${b}</a></li>`).join('')}</ul></details></div>`;
   $('#re').onclick = restart;
+  const thanks = () => { $('#fb').hidden = true; $('#fbs').textContent = 'Thank you. Your feedback has been sent.'; };
+  if (Counter.said()) thanks();
+  $('#fb').onsubmit = async e => {
+    e.preventDefault(); const b = $('#fb button'), text = $('#fbt').value.trim(), note = $('#fbs');
+    if (!text) { note.textContent = 'Write something first, even one word.'; $('#fbt').focus(); return; }
+    if (!Counter.on) { note.textContent = 'This copy of the game isn’t connected, so your feedback wasn’t sent.'; return; }
+    b.disabled = true; b.textContent = 'Sending…'; note.textContent = '';
+    const ok = await Counter.feedback({ ...record('Finished'), feedback: text });
+    if (!b.isConnected) return;
+    if (ok) return thanks();
+    b.disabled = false; b.textContent = 'Try again'; note.textContent = 'That didn’t send. Your words are still here, so check your connection and try again.';
+  };
   $('#copy').onclick = async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(summary()); b.textContent = 'Copied'; } catch { b.textContent = 'Copying is blocked here'; } };
 }
 function summary() {
   return ['The Goose: my results' + (g.coded ? ` (class code ${g.code})` : ''), `My ending: ${R.ending.name} (${R.ending.level.toLowerCase()})`, '', ...R.ending.story, '', ...DECISIONS.filter(d => g.pick[d.id]).map(d => `${d.short}: ${d.options.find(o => o.id === g.pick[d.id]).name}`), '', ...g.events.map((id, i) => { const e = EVENTS.find(e => e.id === id); return `Surprise ${i + 1}, ${e.title}: ${e.options.find(o => o.id === g.pick['event' + (i + 1)]).name}`; }), ...[1, 2].filter(n => g.pick['catch' + n]).map(n => `Catching up: ${g.pick['catch' + n] === 'none' ? 'launched late' : g.pick['catch' + n].split('+').map(id => val(RESCUES.find(r => r.id === id).name, g)).join(', ')}`), '', ...R.rows.map(r => `${r.name}: ${r.word}`), '', `${R.sold} of 10 shoppers bought a Goose at $${R.m.price}`, `Sticker verdict: ${VERDICT[R.verdict.key]}`].join('\n');
 }
+
+/* what gets counted for each play. Words, not codes, so the sheet can be read as it is. */
+function record(status) {
+  const out = { status, classCode: g.coded ? 'Yes' : 'No', reached: '', choices: {} };
+  const step = ORDER[Math.min(g.step, ORDER.length - 1)];
+  out.reached = status === 'Finished' ? 'The end' : phase === 'meet' || !picks.length ? 'Welcome page' : step.d ? `Decision ${step.d.no}: ${step.d.short}` : step.kind === 'event' ? `Surprise ${step.slot}` : 'Catching up';
+  for (const d of DECISIONS) if (g.pick[d.id]) out.choices[d.short] = d.options.find(o => o.id === g.pick[d.id]).name;
+  g.events.forEach((id, i) => { const e = EVENTS.find(e => e.id === id), o = e.options.find(o => o.id === g.pick['event' + (i + 1)]); if (o) out.choices['Surprise ' + (i + 1)] = `${e.title}: ${o.name}`; });
+  for (const n of [1, 2]) if (g.pick['catch' + n]) out.choices['Catching up ' + n] = g.pick['catch' + n] === 'none' ? 'Launched late' : g.pick['catch' + n].split('+').map(id => RESCUES.find(r => r.id === id).won).join(', ');
+  if (status === 'Finished' && R) Object.assign(out, { ending: R.ending.name, sold: R.sold, cost: Math.round(R.m.cost), days: daysLeft(R.m.w), verdict: VERDICT[R.verdict.key], emissions: Math.round(R.m.perYear * 10) / 10 });
+  return out;
+}
+const left = () => { if (g && phase !== 'title' && phase !== 'results') { Counter.tick(); Counter.leave(record('Left early')); } };
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') left(); });
+addEventListener('pagehide', left);
 
 /* a larger view of any scene; on a phone it scrolls sideways */
 app.addEventListener('click', e => {
@@ -223,6 +253,7 @@ app.addEventListener('click', e => {
 
 /* ---------- go ---------- */
 function go(first) {
+  Counter.tick();
   ({ title, meet, play, outcome, results })[phase]();
   if (first === true) return;
   save(); scrollTo(0, 0); $('h1').focus({ preventScroll: true });
