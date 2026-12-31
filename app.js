@@ -25,6 +25,8 @@ function load(s) {
 /* ---------- a friend's challenge: the link carries the seed, the three surprises and the ending, and nothing personal ---------- */
 const SITE = 'https://stephandemers-glitch.github.io/the-goose/';
 const challengeLink = () => SITE + '?c=' + btoa([g.seed.toString(36), g.events.join('.'), R.ending.id].join('-')).replace(/=+$/, '');
+// the single-file copy has no second page, so its link goes to the website
+const GUIDE = (window.PICS ? SITE : '') + 'guide.html';
 let dare = null, paused = null;
 function readDare() {
   try {
@@ -120,7 +122,7 @@ function title() {
   ${dare ? `<p class="note dare">A friend got <b>“${endName(dare.end)}”</b> and is challenging you to ${dare.end === 'golden' ? 'match it' : 'do better'}. You’ll face the same surprises, unless your choices steer around one.</p>` : ''}
   <form id="f"><button>${dare ? 'Take the challenge' : 'Start'}</button>${paused ? '<button id="back" class="quiet" type="button">Back to my own game</button>' : ''}
   <details class="code"${dare ? ' hidden' : ''}><summary>Playing with a class?</summary><label for="code">Class code (optional)<input id="code" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false"></label><small>Pick any word. Everyone who types the same one gets the same three surprises.</small></details></form>
-  <small>Takes 10 to 15 minutes. You don’t need an account or a code. The game records your choices so it can be improved, but not your name, email or class code.${maker ? ` <button id="who" class="textlink" type="button">${esc(CREATOR.title)}</button>` : ''}</small></div></section></div>`;
+  <small>Takes 10 to 15 minutes. You don’t need an account or a code. The game records your choices so it can be improved, but not your name, email or class code.</small><p class="links"><a href="${GUIDE}">Facilitator guide</a>${maker ? `<button id="who" class="textlink" type="button">${esc(CREATOR.title)}</button>` : ''}</p></div></section></div>`;
   $('#f').onsubmit = e => { e.preventDefault(); g = newGame(dare ? '' : $('#code').value); if (dare) { g.seed = dare.seed; g.luck = dice(g.seed ^ 77)(); g.friend = { events: dare.events, end: dare.end }; } picks = []; phase = 'meet'; R = null; last = null; Counter.begin(record('Started'), !!dare); noDare(); go(); };
   if (paused) $('#back').onclick = () => { load(paused); noDare(); go(); };
   if (maker) $('#who').onclick = showMaker;

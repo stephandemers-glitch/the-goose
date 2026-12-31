@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Goose: facilitator guide</title>
+<!-- This page is a copy. The text is edited in the facilitator guide doc first, then copied here. -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="How to run a 45-minute session with The Goose, for classes and teams.">
+<style>
+@font-face{font-family:Gabarito;src:url(fonts/gabarito.woff2) format('woff2');font-weight:400 900;font-display:swap}
+@font-face{font-family:Figtree;src:url(fonts/figtree.woff2) format('woff2');font-weight:300 900;font-display:swap}
+:root{--paper:#fff9ea;--oat:#f3dfae;--white:#fffefa;--cream:#fff0c9;--orange:#f58220;--ink:#2b2427;--soft:#5f5457;--teal:#2c4a78;--mustard:#ffcb2e;--sky:#bfe6f3;--line:2px solid #2b2427}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:16px}
+body{margin:0;background:var(--paper);color:var(--ink);color-scheme:light;font:17px/1.55 Figtree,system-ui,sans-serif}
+h1,h2,h3,h4,.chip,th,.when{font-family:Gabarito,system-ui,sans-serif;line-height:1.12;margin:0}
+h1{font-size:clamp(34px,6.5vw,56px);font-weight:800;text-wrap:balance}
+h2{font-size:clamp(26px,4vw,34px);font-weight:700;text-wrap:balance}
+h3{font-size:21px;font-weight:700}
+h4{font-size:19px;font-weight:700}
+p{margin:0;text-wrap:pretty;max-width:68ch}
+a{color:var(--teal);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+ul,ol{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+img{display:block}
+.hero{height:clamp(130px,24vw,250px);overflow:hidden;border-bottom:var(--line);background:var(--sky)}
+.hero img{width:100%;height:100%;object-fit:cover;object-position:50% 42%}
+main{max-width:880px;margin:auto;padding:26px 16px 72px;display:grid;gap:38px}
+section{display:grid;gap:16px}
+.date{color:var(--soft);font-size:15px}
+.dots li{position:relative;padding-left:24px;max-width:70ch}
+.dots li::before{content:"";position:absolute;left:3px;top:.56em;width:9px;height:9px;border-radius:50%;background:var(--orange);border:1.5px solid var(--ink)}
+.jump{display:flex;flex-wrap:wrap;gap:8px}
+.jump a{font:600 16px/1.15 Gabarito,system-ui,sans-serif;color:var(--ink);background:var(--white);border:var(--line);border-radius:22px;padding:11px 16px;text-decoration:none}
+.jump a:hover{background:var(--oat)}
+.jump a.play{background:var(--teal);border-color:var(--teal);color:#fff}
+table{width:100%;border-collapse:separate;border-spacing:0;background:var(--white);border:var(--line);border-radius:18px;overflow:hidden}
+th{background:var(--ink);color:var(--white);text-align:left;font-size:16px;font-weight:600}
+th,td{padding:11px 14px;vertical-align:top}
+tbody tr+tr td{border-top:2px solid var(--oat)}
+.chip{display:inline-block;background:var(--mustard);border:var(--line);border-radius:12px;padding:3px 13px 5px;font-size:19px;font-weight:700}
+.when{font-weight:700;font-size:18px;white-space:nowrap}
+.group{border:var(--line);border-radius:26px;padding:20px 18px 22px;background:var(--cream)}
+.group>header{display:flex;align-items:center;gap:14px}
+.group>header img{width:68px;height:68px;border-radius:18px;border:var(--line);background:var(--white);object-fit:cover;flex:none}
+.group.sky{background:#e4f1f6}.group.oat{background:#fbe6d2}
+.ask{background:var(--mustard);border:var(--line);border-radius:16px;padding:12px 16px;font-size:18px;max-width:none}
+.ask b,.ask strong{display:block;font:700 15px/1.3 Gabarito,system-ui,sans-serif}
+.qs{counter-reset:q;gap:12px}
+.qs>li{counter-increment:q;position:relative;background:var(--white);border:var(--line);border-radius:18px;padding:14px 16px 14px 58px;display:grid;gap:9px}
+.qs>li::before{content:counter(q);position:absolute;left:14px;top:13px;width:31px;height:31px;border-radius:50%;background:var(--ink);color:var(--white);font:700 17px/31px Gabarito,system-ui,sans-serif;text-align:center}
+.qs ul{gap:7px;font-size:16px}
+.qs ul li{border-left:5px solid var(--sky);padding-left:11px;line-height:1.45}
+.qs ul li.cmp{border-color:var(--orange)}
+.foot{border-top:2px solid var(--oat);padding-top:18px}
+@media(max-width:599px){
+  .stack,.stack tbody,.stack tr,.stack td{display:block}
+  .stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .stack td{padding:0 14px}.stack tr{padding:12px 0 13px}.stack td+td{padding-top:6px}
+  .stack tbody tr+tr{border-top:2px solid var(--oat)}.stack tbody tr+tr td{border-top:0}
+  .qs>li{padding:13px 14px 14px 52px}.qs>li::before{left:11px}
+}
+@media print{
+  @page{margin:12mm 15mm}
+  :root{--paper:#fff;--cream:#fff;--white:#fff;--oat:#ccc}
+  body{font-size:10pt;line-height:1.38;background:#fff}
+  .hero,.jump,.foot{display:none}
+  /* plain blocks, because browsers split grids badly between pages */
+  main,section,ul,ol,.qs>li{display:block;max-width:none;padding:0}
+  section{margin-bottom:16pt}section>*+*{margin-top:7pt}.group>*+*{margin-top:5.5pt}li+li{margin-top:4pt}.qs>li>ul{margin-top:3pt}
+  h1{font-size:23pt}h2{font-size:16pt}h3{font-size:12.5pt}
+  p,.dots li{max-width:none}
+  h1,h2,h3{break-after:avoid}
+  table,.qs>li,.dots li,.ask,p{break-inside:avoid}
+  table{border-radius:0}
+  .group{break-before:page;border:0;border-radius:0;background:none!important;margin-bottom:12pt}
+  .group>header img{width:40px;height:40px;border-radius:10px}
+  .qs>li{padding:6pt 10pt 6pt 38pt;border-radius:10pt}.qs>li+li{margin-top:5pt}
+  .qs>li::before{top:6pt;left:9pt;width:26px;height:26px;background:#fff;color:var(--ink);border:1.5px solid var(--ink);line-height:23px;font-size:14px}
+  .qs ul{font-size:9.5pt}.qs ul li{line-height:1.35}.qs ul li+li{margin-top:3pt}
+  .ask{font-size:11pt;background:#fff;padding:6pt 10pt;border-radius:10pt}
+  .chip{background:#fff;font-size:11.5pt}
+  th{background:#fff;color:var(--ink);border-bottom:2px solid var(--ink)}th,td{padding:5pt 9pt}
+  .url::after{content:" (" attr(href) ")";font-size:9pt;word-break:break-all}
+}
+</style>
+</head>
+<body>
+<div class="hero"><img src="art/scene-title.webp" width="960" height="400" alt="People gathered around a giant phone with a goose on its screen"></div>
+<main>
+<section>
+  <h1>The Goose: facilitator guide</h1>
+  <p class="date">Updated December 31, 2026</p>
+  <p>This guide covers a 45-minute session built around <a class="url" href="https://stephandemers-glitch.github.io/the-goose/">The Goose</a>, a free browser game about launching a phone. The plan is the same for every group. The opening, the class code and the questions change for three audiences: middle and high school students, college and graduate students, and working professionals.</p>
+  <nav class="jump" aria-label="In this guide"><a href="#plan">The 45-minute plan</a><a href="#school">Middle and high school</a><a href="#college">College and graduate</a><a href="#work">Working professionals</a><a class="play" href="https://stephandemers-glitch.github.io/the-goose/">Play the game</a></nav>
+  <p>Players are the Product Manager at Larkwell, an invented company whose CEO has just promised “our greenest product ever, in shops by the holidays”. They make eleven decisions, from how the phone is put together to what the box says, and deal with three surprises. Then ten shoppers decide whether to buy it.</p>
+  <p>Players should leave with three ideas:</p>
+  <ul class="dots">
+    <li><strong>Every choice helps something and hurts something.</strong> Cost, speed, features, looks, emissions, waste and people all move, and rarely in the same direction.</li>
+    <li><strong>Early choices limit later ones.</strong> A phone that is glued shut in decision 1 is hard to repair in decision 9.</li>
+    <li><strong>A green claim is only as good as its evidence.</strong> The game judges each one as proven, true but tiny, too vague to check, or false.</li>
+  </ul>
+</section>
+
+<section id="before">
+  <h2>Before the session</h2>
+  <ul class="dots">
+    <li><strong>Play it once yourself.</strong> Use the class code you plan to give the group, so you have seen their surprises.</li>
+    <li><strong>Check the link on the room’s network.</strong> The game runs in a browser on a phone, tablet or computer, with nothing to install and no account.</li>
+    <li><strong>Plan one device per player, pair or team.</strong> The game saves its place on the device. If someone else’s game opens, start over before handing it on.</li>
+    <li><strong>Tell people what is recorded.</strong> The game anonymously sends choices, ending, playing time, type of device and any written feedback to a private sheet that its creator uses to improve it. It does not send names, emails or the class code. Ask players to leave names out of the feedback box.</li>
+  </ul>
+  <h3>Using a class code</h3>
+  <p>A class code gives everyone the same three surprises, which makes results easier to compare. On the start page, players open “Playing with a class?” and type the word. Capital letters don’t matter. Any word works, and these three suit the groups in this guide:</p>
+  <table class="stack">
+    <thead><tr><th>Group</th><th>Code</th><th>Surprises it brings</th></tr></thead>
+    <tbody>
+      <tr><td>Middle and high school students</td><td><span class="chip">pond</span></td><td>A chip shortage, a class that asks for proof of the CEO’s claim, a right-to-repair law</td></tr>
+      <tr><td>College and graduate students</td><td><span class="chip">budget</span></td><td>A surprise tariff, a factory worker’s post about long hours, a video that doubles orders</td></tr>
+      <tr><td>Working professionals</td><td><span class="chip">nest</span></td><td>Swollen batteries, a CEO who moves the launch three weeks earlier, a class that asks for proof of the CEO’s claim</td></tr>
+    </tbody>
+  </table>
+  <p>The code does not collect a group’s results in one place. To compare, ask for a show of hands, or have players use “Copy my results” on the last page and paste into a shared document. “Play again” clears the code, so players need to type it again for a second round.</p>
+</section>
+
+<section id="plan">
+  <h2>The 45-minute plan</h2>
+  <p>Allow 25 minutes for play. The start page says 10 to 15, but among the first 15 people to finish online, the median was about 15 minutes, 13 were done within 25, and the slowest took 35.</p>
+  <table class="stack">
+    <thead><tr><th>Minutes</th><th>What happens</th><th>What you do</th></tr></thead>
+    <tbody>
+      <tr><td class="when">0 to 5</td><td><strong>Opening</strong></td><td>Ask your group’s opening question. Share the link and the class code. Say there is no perfect answer.</td></tr>
+      <tr><td class="when">5 to 30</td><td><strong>Play</strong></td><td>Walk around and listen for disagreements to bring up later. At minute 17, tell anyone still before decision 6 to pick up the pace.</td></tr>
+      <tr><td class="when">30 to 40</td><td><strong>Discussion</strong></td><td>Start with a show of hands on endings, then use two or three of your group’s questions.</td></tr>
+      <tr><td class="when">40 to 45</td><td><strong>Close</strong></td><td>Everyone answers the closing question, aloud or in writing.</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Early finishers</strong> can read “How it happened” on the last page, then compare with a neighbor and find the first choice where they differed.</p>
+  <p><strong>Anyone not finished at minute 30</strong> can still join in, because most questions are about decisions they have already made. Their place is saved, so they can finish later on the same device and in the same browser.</p>
+  <p><strong>With less time, or for more discussion,</strong> have people play beforehand and spend the whole session on the questions. Send the class code with the link.</p>
+</section>
+
+<section id="school" class="group">
+  <header><img src="art/person-mateo.webp" width="240" height="240" alt=""><h2>Middle and high school students</h2></header>
+  <p><strong>Setup:</strong> Code “pond”. Students play in pairs or as a class and have to settle on each choice together, which gets the trade-offs said out loud. Check your school’s rules on websites that record anonymous data.</p>
+  <p><strong>For middle school:</strong> Play as one class on a shared screen. Students take turns reading the characters’ lines aloud, and the class votes on each decision. Allow about two minutes a decision. Then use questions 2 and 3, which start from things students already know.</p>
+  <p><strong>For high school:</strong> Pairs can play at their own pace. Start with question 1, then choose one or two more.</p>
+  <p class="ask"><strong>Opening question:</strong> What happened to the last phone your family stopped using?</p>
+  <h3>Discussion questions</h3>
+  <ol class="qs">
+    <li><p><strong>Who glued the phone shut? Keep your hand up if you also let local shops repair it.</strong> How well did those two choices work together?</p><ul><li>Listen for: an early choice made a later one harder. Glue slows every repair and makes it cost more.</li><li class="cmp">Compare: 11 of the first 15 online players glued it shut, and 7 of those 11 then chose local repair shops.</li></ul></li>
+    <li><p><strong>Did you leave out the charging block? Who got the money you saved?</strong> How could a shopper tell whether a company did it for the planet or for the profit?</p><ul><li>Listen for: both can be true. What the company does with the saving is a clue.</li><li class="cmp">Compare: 13 of the 15 left it out. Eight took $10 off the price and five kept the saving.</li></ul></li>
+    <li><p><strong>Find a green claim on something in your bag or in this room.</strong> Is it proven, true but tiny, too vague to check, or false?</p><ul><li>Listen for: what evidence would settle it, and where a shopper could find it.</li></ul></li>
+    <li><p><strong>Some shoppers kept their old phone. Is that a failure for Larkwell, or the greenest result of all?</strong></p><ul><li>Listen for: most of a phone’s emissions come from making it, so using one for longer matters a lot.</li></ul></li>
+  </ol>
+  <p class="ask"><strong>Closing question:</strong> What is one thing you will ask or check before you next buy something?</p>
+</section>
+
+<section id="college" class="group sky">
+  <header><img src="art/person-arjun.webp" width="240" height="240" alt=""><h2>College and graduate students</h2></header>
+  <p><strong>Setup:</strong> Everyone plays alone, code “budget”. Playing before class works well here, because the questions can fill a full session.</p>
+  <p><strong>For undergraduates:</strong> Use questions 1 to 3. They work without any background in business or supply chains.</p>
+  <p><strong>For graduate and MBA students:</strong> Add questions 4 and 5, which challenge how the game measures things, and set the follow-up assignment.</p>
+  <p class="ask"><strong>Opening question:</strong> Think of a company you believe is sustainable. What is your evidence?</p>
+  <h3>Discussion questions</h3>
+  <ol class="qs">
+    <li><p><strong>What would have to be true for this phone to launch by ocean?</strong> Which earlier decisions used up the time?</p><ul><li>Listen for: freight emissions are partly a scheduling problem. Players start with 35 days to spare. Ocean takes 49, and screws or the newest factory take 21 each.</li><li class="cmp">Compare: of the first 15 online players, 13 split the freight, 2 flew everything and none used ocean alone.</li></ul></li>
+    <li><p><strong>Did anyone hire Bargainworks, the cheapest factory? Would the answer change if your bonus depended on this quarter’s margin?</strong></p><ul><li>Listen for: the game tells you that this factory cuts corners and hides it. Real suppliers don’t, so finding out costs time and money.</li><li class="cmp">Compare: none of the 15 chose it.</li></ul></li>
+    <li><p><strong>What evidence would you need before printing “Our greenest product ever”? Who should sign it off?</strong></p><ul><li>Listen for: greener than what, measured how, and checked by whom.</li><li class="cmp">Compare: 6 of the 15 chose this claim. The game judged it too vague to check for 4 of them.</li></ul></li>
+    <li><p><strong>The game measures emissions per year of use. What does that measure reward, and what could it hide?</strong></p><ul><li>Listen for: it rewards phones that last. It says nothing about the total, which can still rise if the company sells more phones.</li></ul></li>
+    <li><p><strong>Where does the model oversimplify, and would fixing that change your decision?</strong></p><ul><li>Listen for: the labor score covers a whole country, not one factory. Costs and dates are invented.</li></ul></li>
+  </ol>
+  <p class="ask"><strong>Closing question:</strong> Which decision would you reverse, who would object, and what would you offer them?</p>
+  <p><strong>Follow-up assignment:</strong> Play again with the same code. Launch on time at $210 a phone or less, with a claim the game judges proven. It is possible but difficult. Write one page on what you gave up to get there.</p>
+</section>
+
+<section id="work" class="group oat">
+  <header><img src="art/person-farah.webp" width="240" height="240" alt=""><h2>Working professionals</h2></header>
+  <p><strong>Setup:</strong> Teams of three to five around one screen, code “nest”. Give each person a function that is not their own, such as finance, design, marketing, sourcing or repair. One person is the Product Manager, who hears everyone and makes the call.</p>
+  <p><strong>Keep it moving:</strong> Allow about 90 seconds a screen. A team that debates every choice will not finish in 25 minutes, so consider a 60-minute session.</p>
+  <p><strong>For a team that works together:</strong> Mix functions and levels in each group. Turn the closing question into one action the whole team agrees on, with an owner and a date.</p>
+  <p><strong>For people from different companies:</strong> Ask them to compare how each workplace would handle the decision, and to leave out anything confidential.</p>
+  <p class="ask"><strong>Opening question:</strong> When did a decision in one part of the business last create a problem in another?</p>
+  <h3>Discussion questions</h3>
+  <ol class="qs">
+    <li><p><strong>Which decision split your team the most? Who would make that call where you work?</strong></p><ul><li>Listen for: decisions with no clear owner, or with two. The game names the team that usually decides each one.</li></ul></li>
+    <li><p><strong>Where did an early choice land on someone else’s desk later?</strong></p><ul><li>Listen for: glue chosen for looks and water resistance becomes a problem for the battery fix, repairs and returns.</li></ul></li>
+    <li><p><strong>The CEO moved the launch three weeks earlier, live on a podcast. What did your team do? What would happen where you work?</strong></p><ul><li>Listen for: whether people feel able to push back, and who pays when nobody does. In the game, saying yes means more cost, more emissions and longer shifts.</li></ul></li>
+    <li><p><strong>Finance forgave going 5% over budget because this was a first phone. Where does your workplace allow some slack, and what gets cut first when it runs out?</strong></p><ul><li>Listen for: whether sustainability and working conditions give way before cost and dates.</li></ul></li>
+    <li><p><strong>Pick one public claim your company or industry makes about sustainability. Which of the four verdicts would it get today?</strong></p><ul><li>Listen for: whether anyone in the room could produce the evidence this week.</li></ul></li>
+  </ol>
+  <p class="ask"><strong>Closing question:</strong> Name one decision at work that another function should join earlier. What will you do about it, and by when?</p>
+</section>
+
+<section class="notes" id="notes">
+  <h2>Notes for the facilitator</h2>
+  <ul class="dots">
+    <li><strong>Know what is real.</strong> Larkwell, its rivals, the factories, the people and every cost, date and score are invented. The kilograms are rough game numbers, shaped to match the pattern in real phone studies. The “This really happened” notes are true and link to their sources. The last page lists the other sources under “What’s real and what’s made up”.</li>
+    <li><strong>Don’t treat endings as grades.</strong> The game gives no score. “The Golden Goose” is a big win, but a “Good Egg” sold fewer phones and may have been the more honest one. Ask what each player was trying to protect.</li>
+    <li><strong>Talk about countries with care.</strong> The labor score, from the 2026 ITUC Global Rights Index, rates how well a country protects workers’ rights. It does not rate its people, or any one factory.</li>
+    <li><strong>Expect some serious moments.</strong> With a different code or none, some real stories mention deaths, child labor or forced labor. The three codes above avoid those stories.</li>
+    <li><strong>Use the comparison numbers lightly.</strong> They come from the first 15 people to finish online, across several versions of the game. They are good for starting a conversation, not for proving a point.</li>
+  </ul>
+  <p class="foot"><a href="https://stephandemers-glitch.github.io/the-goose/">Play The Goose</a></p>
+</section>
+</main>
+</body>
+</html>

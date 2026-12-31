@@ -276,3 +276,5 @@ a.button{display:inline-flex;align-items:center;font:600 19px/1.1 Gabarito,syste
 dialog .makernote{margin-top:10px}
 button.textlink{display:inline-block;background:none;color:var(--teal);font:inherit;font-weight:600;min-height:0;padding:8px 0;border-radius:4px;text-decoration:underline;text-underline-offset:3px}
 button.textlink:hover{background:none;color:var(--ink)}
+.links{display:flex;flex-wrap:wrap;gap:0 22px;font-size:15px;margin-top:-8px}
+.links a{font-weight:600;padding:8px 0}
