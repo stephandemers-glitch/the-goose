@@ -53,14 +53,14 @@ function apply(g, list, from) {
 
 /* Catching up: 'ids' is any mix of rescues joined with +, or 'none' to launch late. */
 function catchUp(g, s, ids) {
-  const before = measures(g), open = rescues(g), picked = ids === 'none' ? [] : ids.split('+').map(id => open.find(r => r.id === id));
+  const before = measures(g), from = g.log.length, open = rescues(g), picked = ids === 'none' ? [] : ids.split('+').map(id => open.find(r => r.id === id));
   const won = picked.map(r => [r, wonBack(g, r)]);
   for (const [r, n] of won) apply(g, [...r.fx(g), ['w', n / 7]], 'catch' + s.slot);
   const tally = won.map(([r, n], i) => `${r.won} won back ${nDays(n)}.`).join(' ');
   g.pick['catch' + s.slot] = ids;
   g.step++;
   const d = daysLeft(g.w), now = measures(g);
-  return { id: 'catch', before, now, changes: compare(before, now),
+  return { id: 'catch', before, now, changes: compare(before, now), costs: bill(g, from),
     name: d >= 0 ? 'Back on schedule' : picked.length ? `Still ${dayWord(d)}` : `Launching ${dayWord(d)}`,
     after: d >= 0 ? `${tally} ${d ? `That leaves ${dayWord(d)}.` : 'The Goose will land on the last possible day.'} Everyone is very tired and slightly proud.`
       : picked.length ? tally + ' It isn’t enough. Margaux has started saying “the holiday season” instead of “the holidays”.' : 'You decide a late Goose is better than a rushed one. Margaux is told in person, by several people standing close together.',
@@ -68,7 +68,7 @@ function catchUp(g, s, ids) {
 }
 
 function choose(g, optionId) {
-  const s = current(g), before = measures(g);
+  const s = current(g), before = measures(g), from = g.log.length;
   if (s.kind === 'catch') return catchUp(g, s, optionId);
   let opt, hard = false;
   if (s.kind === 'decision') {
@@ -85,16 +85,23 @@ function choose(g, optionId) {
     apply(g, opt.fx(g, hard), s.e.id);
     g.pick['event' + s.slot] = optionId;
   }
-  const out = { id: optionId, before, now: measures(g), name: opt.name, after: val(opt.after, g, hard), say: opt.say, changes: compare(before, measures(g)) };
+  const out = { id: optionId, before, now: measures(g), name: opt.name, after: val(opt.after, g, hard), say: opt.say, changes: compare(before, measures(g)), costs: bill(g, from) };
   g.step++;
   return out;
 }
 
+/* Every cost so far, in order, with the running total. It is read from the same list that sets the
+   total, so it always adds up. 'from' skips the earlier ones. */
+function bill(g, from = 0) {
+  let total = START.c;
+  return g.log.map(([k, n, why, id], i) => k === 'c' || k === 'disc' ? { i, n, why, id, cut: k === 'disc', total: total = cents(total + n) } : null).filter(x => x && x.i >= from);
+}
+
 const clamp = n => Math.max(0, Math.min(10, n));
 function measures(g) {
-  const cost = g.c + g.disc;
+  const cost = cents(g.c + g.disc);
   // going over budget pushes the shelf price up; discounts bring it down
-  const price = 399 + Math.max(0, Math.ceil((g.c - COST_TARGET) / 5)) * 10 + g.price;
+  const price = 399 + Math.max(0, Math.ceil(cents(g.c - COST_TARGET) / 5)) * 10 + g.price;
   return { f: clamp(g.f), l: clamp(g.l), w: g.w, cost, price, making: g.km, moving: g.ks, using: USE_PER_YEAR * g.y, years: g.y, perYear: (g.km + g.ks) / g.y + USE_PER_YEAR, t: clamp(g.t), p: clamp(g.p) };
 }
 
@@ -107,11 +114,11 @@ function dials(m) {
 /* What a choice changed, in plain words. good: true, false. */
 function compare(a, b) {
   const out = [], d = k => b[k] - a[k], size = (n, big) => Math.abs(n) >= big ? 'much ' : Math.abs(n) < big / 3 ? 'slightly ' : '';
-  const dc = Math.round(b.cost) - Math.round(a.cost);
+  const dc = cents(b.cost - a.cost);
   if (Math.abs(d('f')) >= .25) out.push(['Features', size(d('f'), 2) + (d('f') > 0 ? 'better' : 'worse'), d('f') > 0]);
   if (Math.abs(d('l')) >= .25) out.push(['Looks', size(d('l'), 2) + (d('l') > 0 ? 'better' : 'worse'), d('l') > 0]);
   const dd = daysLeft(b.w) - daysLeft(a.w); if (dd) out.push(['Schedule', `${nDays(Math.abs(dd))} ${dd < 0 ? 'lost' : 'gained'}`, dd > 0]);
-  if (dc) out.push(['Cost', `$${Math.abs(dc)} ${dc > 0 ? 'more' : 'less'}`, dc < 0]);
+  if (dc) out.push(['Cost', `${usd(dc)} ${dc > 0 ? 'more' : 'less'}`, dc < 0]);
   if (Math.abs(d('perYear')) >= .05) out.push(['Emissions', size(d('perYear'), 1.6) + (d('perYear') < 0 ? 'lower' : 'higher'), d('perYear') < 0]);
   if (Math.abs(d('t')) >= .25) out.push(['Waste', size(d('t'), 1.5) + (d('t') > 0 ? 'less' : 'more'), d('t') > 0]);
   if (Math.abs(d('p')) >= .25) out.push(['People', size(d('p'), 2) + (d('p') > 0 ? 'better' : 'worse'), d('p') > 0]);
@@ -137,7 +144,7 @@ function finish(g) {
     { name: 'Features', word: band(m.f, [[8.2, 'Strong'], [6, 'Good'], [4, 'Basic'], [-1, 'Weak']]), at: at.f, why: reasons({ f: 1 }) },
     { name: 'Looks', word: band(m.l, [[8, 'Strong'], [6.2, 'Good'], [4.5, 'Plain'], [-1, 'Awkward']]), at: at.l, why: reasons({ l: 1 }) },
     { name: 'Speed', word: dayWord(daysLeft(m.w)).replace(/^n/, 'N'), at: at.w, why: reasons({ w: 1 }) },
-    { name: 'Cost', word: `$${Math.round(m.cost)}`, sub: `target $${COST_TARGET}, limit $${COST_LIMIT}`, at: at.c, why: reasons({ c: -1, disc: -1 }) },
+    { name: 'Cost', word: usd(m.cost), sub: `target $${COST_TARGET}, limit $${COST_LIMIT}`, at: at.c, why: reasons({ c: -1, disc: -1 }) },
     { name: 'Emissions', word: band(-m.perYear, [[-11.5, 'Much lower'], [-14.5, 'Lower'], [-17.5, 'Typical'], [-99, 'Higher']]), at: at.e, why: reasons({ km: -1 / g.y, ks: -1 / g.y, y: 3.5 }) },
     { name: 'Waste', word: band(m.t, [[7.5, 'Very little'], [5.8, 'Less than most'], [3.8, 'A fair amount'], [-1, 'A lot']]), at: at.t, why: reasons({ t: 1 }) },
     { name: 'People', word: band(m.p, [[7, 'Treated well'], [5, 'Mixed'], [3, 'Poor'], [-1, 'Treated badly']]), at: at.p, why: reasons({ p: 1 }) }
@@ -175,14 +182,22 @@ function tell(g, m, why) {
   const day = daysLeft(m.w), money = moneyLeft(m.cost);
   const time = saved.length ? `When time ran short, you ${list(saved)}. ${day >= 0 ? 'It worked, and the Goose made the holidays' : `It still came out ${dayWord(day)}`}.`
     : day < 0 ? `When time ran short, you let the date go, and the Goose came out ${dayWord(day)}.` : `The Goose arrived with ${dayWord(day)}.`;
-  const cash = `Each phone cost $${Math.round(m.cost)}, ` + { ok: `inside Farah’s $${COST_TARGET} target.`, grumble: `which was $${-money} over Farah’s $${COST_TARGET} target. She forgave it, because she allows up to $${COST_LIMIT} on a first phone.`, bad: `which was $${-money} over Farah’s $${COST_TARGET} target. It was also past the $${COST_LIMIT} limit she allows on a first phone.` }[moneyZone(money)];
+  const cash = `Each phone cost ${usd(m.cost)}, ` + { ok: `inside Farah’s $${COST_TARGET} target.`, grumble: `which was ${usd(money)} over Farah’s $${COST_TARGET} target. She forgave it, because she allows up to $${COST_LIMIT} on a first phone.`, bad: `which was ${usd(money)} over Farah’s $${COST_TARGET} target. It was also past the $${COST_LIMIT} limit she allows on a first phone.` }[moneyZone(money)];
   return `${why} ${time} ${cash}`;
 }
+
+/* Each time the player had to catch up, as a sentence for the recap. */
+const listed = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0];
+function caught(g) {
+  return ['catch1', 'catch2'].filter(id => g.pick[id]).map(id => ({ id, text: g.pick[id] === 'none' ? 'You didn’t try to win back time, and launched late.' : `You ${listed(g.pick[id].split('+').map(x => TALE.catch[x]))}.` }));
+}
+const costOf = (g, id) => cents(bill(g).filter(x => x.id === id).reduce((n, x) => n + x.n, 0));
 
 /* The recap: one entry for each stage, with your choices, what came back later, and any surprise there. */
 function recap(g, v) {
   const p = g.pick, claim = TALE.loud[p.loud](claimName(g)) + (p.loud === 'silent' ? '.' : v.verdict.key === 'vague' && p.loud === 'explain' ? '. The numbers helped, but the words were too vague to check.' : TALE.verdict[v.verdict.key]);
-  return RECAP.map((r, i) => ({ stage: STAGES[i], does: r.does,
+  // 'ids' and 'hitIds' say which costs belong to which sentence
+  return RECAP.map((r, i) => ({ stage: STAGES[i], does: r.does, ids: r.picks.filter(id => p[id]), hitIds: g.events.filter(id => EVENT_STAGE[id] === i),
     did: r.picks.filter(id => p[id]).map(id => {
       if (id === 'claim') return claim;
       const [line, as] = DID[id][p[id]], back = g.echoes.filter(e => e[0] === id).map(e => e[1]);

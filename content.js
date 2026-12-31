@@ -43,9 +43,11 @@ const spanWord = (a, b) => a === b ? dayWord(a) : b < 0 ? `${-b} to ${-a} days l
 const dayWord = d => d < 0 ? `${nDays(-d)} late` : d ? `${nDays(d)} to spare` : 'no days to spare';
 
 /* the budget, in dollars a phone (below 0 is over) */
-const moneyLeft = cost => COST_TARGET - Math.round(cost);
+const cents = n => Math.round(n * 100) / 100;
+const usd = n => { n = Math.abs(cents(n)); return '$' + (Number.isInteger(n) ? n : n.toFixed(2)); };
+const moneyLeft = cost => cents(COST_TARGET - cost);
 const moneyZone = n => n >= 0 ? 'ok' : n >= COST_TARGET - COST_LIMIT ? 'grumble' : 'bad';
-const moneyWord = n => ({ ok: n ? `$${n} under $${COST_TARGET}` : `Right on $${COST_TARGET}`, grumble: `$${-n} over $${COST_TARGET}, forgiven`, bad: `$${-n} over $${COST_TARGET}, too much` })[moneyZone(n)];
+const moneyWord = n => ({ ok: n ? `${usd(n)} under $${COST_TARGET}` : `Right on $${COST_TARGET}`, grumble: `${usd(n)} over $${COST_TARGET}, forgiven`, bad: `${usd(n)} over $${COST_TARGET}, too much` })[moneyZone(n)];
 /* what Farah says when a choice pushes the cost into a new zone */
 const FARAH = { grumble: 'That’s over my $210 target. It’s our first phone, so I’ll allow up to $220. I’m only grumbling.', bad: 'That’s over $220, and $220 was the limit. I have stopped grumbling. This is worse.' };
 
