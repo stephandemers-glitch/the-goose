@@ -68,6 +68,52 @@ const leftOut = g => g.pick.box === 'keep' || g.pick.box === 'pass';
 const noBlock = g => gaggle(g) ? [['f', -1.5, 'no charger in the box, and no other one fits'], ['km', 1.5, 'Gaggle wire chargers bought separately'], ['t', -.3, 'extra packaging for chargers sold separately'], ['c', -1, 'income from separate chargers'], ['r', -.8, 'making people buy a Larkwell charger'], ['echo', 'cable', 'meant people without a Larkwell charger had to buy one']]
   : [['f', -.4, 'no charger in the box'], ['km', .6, 'chargers bought separately'], ['t', .5, 'fewer spare chargers']];
 
+/* WHO YOU ARE. The player picks one of these people at the start.
+   'gift' happens with the first decision and 'slip' when the factory is chosen. Each is [effects, what the player reads].
+   'says' swaps one line from the cast for a line that knows who you are: decision: [who speaks, the line].
+   'after' is what happens to you at the end: when it went well, in between, or badly.
+   The surprises never depend on who you are, so class codes and challenges work the same for everyone. */
+const HEROES = [
+  { id: 'yasmin', name: 'Yasmin', full: 'Yasmin Haddad', role: 'The Pomme veteran',
+    bio: 'Ran 14 phone launches. Still wakes up at 4 to check on the ships.',
+    up: 'Wins back days with one call', down: 'Orders far too many spares',
+    gift: [[['w', 3 / 7, 'Yasmin’s calls to old factory friends']], 'you call three factory managers you’ve known for years. Your place in the line moves up by three days.'],
+    slip: [[['t', -.8, 'Yasmin’s just-in-case spares']], 'you order spares of everything, just in case. Fourteen launches taught you that. Most of them will never be used.'],
+    greet: 'You did fourteen of these at Pomme! Then this one will be easy.',
+    says: { build: ['meilin', 'You came from Pomme. So you already know a phone should have no seams.'], maker: ['weiming', 'We remember your spreadsheets, Yasmin. They were very firm. We have a process for them now.'],
+      freight: ['margaux', 'You’ve launched fourteen phones. Surely you can hurry one boat.'], refurb: ['margaux', 'Won’t second-hand Geese eat our new sales? What would Pomme do? No, don’t tell me. Tell me.'] },
+    after: { good: 'You take your first free weekend in years. You still wake up at 4, but this time you make pancakes.', mixed: 'You’ve had better launches and you’ve had worse. You write down what you’d do differently, and print two copies, just in case.', bad: 'You tell the team what you tell every team: a bad launch only counts if nobody learns from it. Then you go home and sleep.' } },
+  { id: 'kiran', name: 'Kiran', full: 'Kiran Rao', role: 'The new engineer',
+    bio: 'Graduated in May. Wears a pinstripe suit to work, and signs texts “Kind regards”.',
+    up: 'Squeezes in better features', down: 'Says yes to the first price',
+    gift: [[['f', .9, 'Kiran’s nine-page camera memo']], 'you send the team a nine-page memo titled “A Modest Proposal Regarding the Camera”. It works. Everybody is pleased.'],
+    slip: [[['c', 1.5, 'Kiran saying yes to the first price']], 'the factory names a price and you reply, “We are delighted to accept.” Farah explains, kindly, that it was only the opening offer.'],
+    greet: 'You sent a thank-you letter after the interview, on paper! I’ve never felt so thanked.',
+    says: { build: ['meilin', 'You asked for ‘a moment of my time regarding the seams’. There are no seams. That’s the point.'], maker: ['linh', 'Your email began ‘Esteemed Manufacturing Partner’. We publish everything, so it’s on our wall now.'],
+      freight: ['margaux', 'You write such nice letters. Could you write to the holidays, and ask them to move?'], repair: ['ines', 'Give every shop the manual. And please stop calling me ‘Chief Repair Officer’.'] },
+    after: { good: 'You inform your family, in writing, that you have made a phone. Your grandmother calls at once to ask how it rings. You honk for her.', mixed: 'You submit a list of 61 proposed improvements, with a cover letter. You can’t wait for next time.', bad: 'You write the team a formal apology. Ines tells you about her own first launch, which involved a small fire. You’re back at your desk on Monday, at 8:59.' } },
+  { id: 'malik', name: 'Malik', full: 'Malik Johnson', role: 'The career switcher',
+    bio: 'Spent 18 years in sustainability, telling companies what to do. Now it’s his turn.',
+    up: 'Gets suppliers to cut emissions', down: 'Reads every form twice, slowly',
+    gift: [[['km', -2, 'Malik’s clean power deal'], ['r', .3, 'Malik’s clean power deal']], 'you talk the screen supplier into running on clean power. They say yes, and they put it in writing. You frame the email.'],
+    slip: [[['w', -2 / 7, 'Malik reading every page twice']], 'you read all 212 pages of the factory’s paperwork, and then you ask for the appendix. It takes two days.'],
+    greet: 'You’re the one who wrote to companies about the planet! Now you can write to yourself.',
+    says: { build: ['meilin', 'I read your last report. You used the word ‘landfill’ nine times. I counted, and I felt each one.'], where: ['arjun', 'You know this one. That score covers a country, not one factory. Has anyone visited a factory?'],
+      maker: ['rick', 'You’re the sustainability one? Love that. Which day are you coming, exactly?'], freight: ['margaux', 'You used to ask companies to fly less. Now you get to decide. Isn’t that fun?'] },
+    after: { good: 'For 18 years you asked companies to do better. Now you know what it costs, and you have one you can point to.', mixed: 'You finally understand why companies say “it’s complicated”. You also know which parts aren’t.', bad: 'It was harder than it looked from the outside. You start writing the guide you wish you’d had on your first day.' } },
+  { id: 'bernie', name: 'Bernie', full: 'Bernie Santos', role: 'The Larkwell legend',
+    bio: 'Joined in 1987 to build alarm clocks. Runs Pilates in the cafeteria at lunch.',
+    up: 'Finds savings nobody else sees', down: 'Thinks in radios, not phones',
+    gift: [[['c', -1.5, 'Bernie’s storeroom find']], 'you remember a storeroom of tools left over from an alarm clock nobody bought. They fit. Farah has to sit down.'],
+    slip: [[['f', -.8, 'Bernie choosing a camera by feel']], 'you approve the camera because it takes a picture. Mateo shows you what other cameras do now. It’s too late to change it.'],
+    greet: 'You’ve been here longer than the carpet, and you’re far more flexible! If anyone can do this, it’s you.',
+    says: { build: ['meilin', 'You put screws in everything we made until 2008. I’m asking you to rest.'], cable: ['farah', 'You were in the room when they named it Gaggle wire. We sell four million a year now. People lose them. It’s wonderful.'],
+      maker: ['weiming', 'Our files say you sent back a box of alarm clocks in 2003. We have improved the process.'], repair: ['ines', 'You and I fixed radios at that bench. Give every shop the manual. It’s a phone, not a secret.'] },
+    after: { good: 'They put a Goose in the lobby, next to the first alarm clock you ever built. You dust them both.', mixed: 'You’ve seen Larkwell make better things, and much worse things. Pilates is at noon either way.', bad: 'You were here for the Hummingbird, and Larkwell got over that. You breathe out slowly, stand up very straight, and go and find the old launch notes.' } }
+];
+const MOOD_OF = { golden: 'good', egg: 'good', loose: 'mixed', duck: 'mixed', chase: 'bad', cooked: 'bad', dodo: 'bad', late: 'bad' };
+const hero = g => HEROES.find(h => h.id === g.who);
+
 /* The supply chain, upstream to downstream. Each decision belongs to one stage,
    and 'team' says who usually makes that decision in a real company. */
 const STAGES = ['Product', 'Sourcing', 'Manufacturing', 'Freight', 'Fulfillment', 'Repair', 'Resale', 'The claim'];

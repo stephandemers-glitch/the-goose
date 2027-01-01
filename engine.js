@@ -3,10 +3,10 @@
 function seedFrom(text) { let h = 2166136261; for (const c of text) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 function dice(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-function newGame(code) {
+function newGame(code, who = '') {
   const clean = (code || '').trim().toLowerCase().replace(/\s+/g, ' ');
   const seed = clean ? seedFrom(clean) : Math.floor(Math.random() * 4294967296);
-  return { ...START, code: (code || '').trim(), coded: !!clean, seed, luck: dice(seed ^ 77)(), pick: {}, flag: {}, share: 0, disc: 0, log: [], echoes: [], events: [], step: 0 };
+  return { ...START, who, code: (code || '').trim(), coded: !!clean, seed, luck: dice(seed ^ 77)(), pick: {}, flag: {}, share: 0, disc: 0, log: [], echoes: [], events: [], step: 0 };
 }
 
 const val = (x, ...a) => typeof x === 'function' ? x(...a) : x;
@@ -67,15 +67,20 @@ function catchUp(g, s, ids) {
     say: d >= 0 ? ['margaux', 'I never doubted it. I told a podcast I never doubted it.'] : ['darnell', 'I’ll put something else on the table, then.'] };
 }
 
+/* the moments when who you are makes a difference */
+const part = (g, id) => hero(g) && { build: hero(g).gift, maker: hero(g).slip }[id];
+
 function choose(g, optionId) {
   const s = current(g), before = measures(g), from = g.log.length;
   if (s.kind === 'catch') return catchUp(g, s, optionId);
-  let opt, hard = false;
+  let opt, mine, hard = false;
   if (s.kind === 'decision') {
     opt = s.d.options.find(o => o.id === optionId);
     const fx = opt.fx(g);
     g.pick[s.d.id] = optionId;
     apply(g, fx, s.d.id);
+    mine = part(g, s.d.id);
+    if (mine) apply(g, mine[0], 'you');
   } else {
     hard = !!s.e.hard(g);
     if (hard) (g.hards = g.hards || []).push(s.e.id);
@@ -85,7 +90,7 @@ function choose(g, optionId) {
     apply(g, opt.fx(g, hard), s.e.id);
     g.pick['event' + s.slot] = optionId;
   }
-  const out = { id: optionId, before, now: measures(g), name: opt.name, after: val(opt.after, g, hard), say: opt.say, changes: compare(before, measures(g)), costs: bill(g, from) };
+  const out = { id: optionId, mine: mine && mine[1], before, now: measures(g), name: opt.name, after: val(opt.after, g, hard), say: opt.say, changes: compare(before, measures(g)), costs: bill(g, from) };
   g.step++;
   return out;
 }

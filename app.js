@@ -11,11 +11,11 @@ const pic = (name, w, h, alt = '') => `<img src="${src(name)}" width="${w}" heig
 const KEY = 'larkwell-goose-6';
 let phase = 'title', g = null, picks = [], last = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state())); } catch {} };
-const state = () => ({ phase, code: g ? g.code : '', seed: g ? g.seed : 0, picks, ...(g && g.friend ? { friend: g.friend } : {}) });
+const state = () => ({ phase, code: g ? g.code : '', seed: g ? g.seed : 0, who: g ? g.who : '', picks, ...(g && g.friend ? { friend: g.friend } : {}) });
 function load(s) {
   try {
     if (!s || !s.phase || s.phase === 'title') return;
-    const game = newGame(s.code); game.seed = s.seed; game.luck = dice(s.seed ^ 77)(); if (s.friend) game.friend = s.friend;
+    const game = newGame(s.code, s.who); game.seed = s.seed; game.luck = dice(s.seed ^ 77)(); if (s.friend) game.friend = s.friend;
     let out = null;
     for (const id of s.picks) { current(game); out = choose(game, id); }
     g = game; picks = s.picks.slice(); last = out; phase = s.phase;
@@ -39,7 +39,8 @@ const endName = id => ENDINGS.find(e => e.id === id).name;
 const noDare = () => { dare = paused = null; try { history.replaceState(null, '', location.pathname); } catch {} };
 
 /* ---------- placeholder drawings, used until the art library supplies a picture ---------- */
-const LOOK = { margaux: ['#f0c8a8', '#b9b3ad', '#c44a1a', 1], meilin: ['#eec39a', '#24313d', '#24313d', 1], chidinma: ['#7a4a30', '#2b1d18', '#edb548', 2], farah: ['#c98d5e', '#2e7d78', '#2e7d78', 3], ines: ['#d9a077', '#8b8782', '#5d7f95', 1], arjun: ['#a86f45', '#1f1b1a', '#7a9a6a', 0], linh: ['#e6b88c', '#2a211e', '#e8622a', 1], darnell: ['#6b4129', '#1d1613', '#51606b', 0], mateo: ['#c98f63', '#3a2419', '#bfdde0', 0], efua: ['#5d3823', '#e8622a', '#e8622a', 3], rick: ['#f2cdb2', '#d8a94f', '#8a7a5a', 0], weiming: ['#ecc198', '#4a4a4a', '#24313d', 0] };
+const LOOK = { margaux: ['#f0c8a8', '#b9b3ad', '#c44a1a', 1], meilin: ['#eec39a', '#24313d', '#24313d', 1], chidinma: ['#7a4a30', '#2b1d18', '#edb548', 2], farah: ['#c98d5e', '#2e7d78', '#2e7d78', 3], ines: ['#d9a077', '#8b8782', '#5d7f95', 1], arjun: ['#a86f45', '#1f1b1a', '#7a9a6a', 0], linh: ['#e6b88c', '#2a211e', '#e8622a', 1], darnell: ['#6b4129', '#1d1613', '#51606b', 0], mateo: ['#c98f63', '#3a2419', '#bfdde0', 0], efua: ['#5d3823', '#e8622a', '#e8622a', 3], rick: ['#f2cdb2', '#d8a94f', '#8a7a5a', 0], weiming: ['#ecc198', '#4a4a4a', '#24313d', 0],
+  yasmin: ['#d9a67c', '#5b5350', '#2c4a78', 1], kiran: ['#a8703f', '#1f1b1a', '#ffcb2e', 0], malik: ['#6b4129', '#1d1613', '#62b146', 0], bernie: ['#d3a06f', '#9a9692', '#f58220', 1] };
 function face(id, mood) {
   if (mood && has('person-' + id + '-' + mood)) return pic('person-' + id + '-' + mood, 240, 240);
   if (has('person-' + id)) return pic('person-' + id, 240, 240);
@@ -84,13 +85,13 @@ function quoteList(list, id, mood) {
 }
 /* the receipts: what each choice did to the cost, always adding up to the total shown */
 const signed = n => (cents(n) ? n < 0 ? '−' : '+' : '') + usd(n);
-const billFrom = id => { const d = DECISIONS.find(d => d.id === id), e = EVENTS.find(e => e.id === id); return d ? d.short : e ? `Surprise: ${e.title}` : 'Catching up'; };
+const billFrom = id => { const d = DECISIONS.find(d => d.id === id), e = EVENTS.find(e => e.id === id); return d ? d.short : e ? `Surprise: ${e.title}` : id === 'you' ? 'Who you are' : 'Catching up'; };
 const cutNote = list => list.some(x => x.cut) ? '<p class="fine">A price cut counts as a cost, because it’s money Larkwell doesn’t get.</p>' : '';
 function billTable() {
   const all = bill(g);
   return `<table class="bill"><thead><tr><th scope="col">What for</th><th scope="col">Change</th><th scope="col">Total</th></tr></thead><tbody><tr><td>The phone before your choices</td><td></td><td>${usd(START.c)}</td></tr>${all.map(x => `<tr><td>${x.why[0].toUpperCase() + x.why.slice(1)}<small>${billFrom(x.id)}</small></td><td class="${x.n < 0 ? 'less' : 'more'}">${signed(x.n)}</td><td>${usd(x.total)}</td></tr>`).join('')}</tbody></table>${cutNote(all)}`;
 }
-const costTag = id => { const n = costOf(g, id); return `<b class="tag ${n < 0 ? 'less' : n ? 'more' : 'zero'}">${signed(n)}</b>`; };
+const tag = n => `<b class="tag ${n < 0 ? 'less' : n ? 'more' : 'zero'}">${signed(n)}</b>`, costTag = id => tag(costOf(g, id));
 const receipt = costs => costs.length ? `<div class="receipt"><h3>Where the money went</h3><ul>${costs.map(x => `<li><b class="${x.n < 0 ? 'less' : 'more'}">${signed(x.n)}</b> ${x.why}</li>`).join('')}</ul><details><summary>Every cost so far: ${usd(last.now.cost)} a phone</summary>${billTable()}</details></div>` : '';
 /* the strip at the top: one block for each decision, grouped by supply chain stage */
 function bar(d, before) {
@@ -100,7 +101,7 @@ function bar(d, before) {
   const wide = (n, k) => Math.max(0, Math.min(100, (n + slack[k]) / full[k] * 100));
   const meter = (n, k, name, word, state) => `<div class="meter ${state}"><span class="name">${name}</span><span class="fill" aria-hidden="true">${slack[k] ? `<u style="width:${slack[k] / full[k] * 100}%"></u>` : ''}<i style="width:${wide(was[k], k)}%" data-wide="${wide(n, k)}"></i></span><b>${word}</b></div>`;
   top_.hidden = false;
-  top_.innerHTML = `<div><span class="where">${d.no ? `Decision ${d.no} of ${LAST_NO}` : d.label || 'Surprise'}</span><ol class="chain" aria-label="Supply chain">${STAGES.map((n, i) => { const nos = [...new Set(DECISIONS.filter(x => x.stage === i).map(x => x.no))]; return `<li class="${i < d.stage ? 'done' : i === d.stage ? 'now' : ''}" style="flex:${nos.length}"${i === d.stage ? ' aria-current="step"' : ''}><div aria-hidden="true">${nos.map(k => `<i class="${k === d.no ? 'at' : k <= past ? 'past' : ''}"></i>`).join('')}</div><span>${n}</span></li>`; }).join('')}</ol><button class="small quiet" id="again" type="button">Start over</button></div>
+  top_.innerHTML = `<div>${g.who ? `<span class="meface">${face(g.who)}</span>` : ''}<span class="where">${d.no ? `Decision ${d.no} of ${LAST_NO}` : d.label || 'Surprise'}</span><ol class="chain" aria-label="Supply chain">${STAGES.map((n, i) => { const nos = [...new Set(DECISIONS.filter(x => x.stage === i).map(x => x.no))]; return `<li class="${i < d.stage ? 'done' : i === d.stage ? 'now' : ''}" style="flex:${nos.length}"${i === d.stage ? ' aria-current="step"' : ''}><div aria-hidden="true">${nos.map(k => `<i class="${k === d.no ? 'at' : k <= past ? 'past' : ''}"></i>`).join('')}</div><span>${n}</span></li>`; }).join('')}</ol><button class="small quiet" id="again" type="button">Start over</button></div>
   <div class="meters">${meter(day, 0, 'Time', dayWord(day).replace(/^n/, 'N'), day < 0 ? 'bad' : day < 10 ? 'tight' : '')}${meter(money, 1, 'Budget', moneyWord(money), { ok: '', grumble: 'tight', bad: 'bad' }[moneyZone(money)])}</div>`;
   $('#again').onclick = askRestart;
   requestAnimationFrame(() => requestAnimationFrame(() => top_.querySelectorAll('[data-wide]').forEach(i => i.style.width = i.dataset.wide + '%')));
@@ -133,28 +134,39 @@ function title() {
   <form id="f"><button>${dare ? 'Take the challenge' : 'Start'}</button>${paused ? '<button id="back" class="quiet" type="button">Back to my own game</button>' : ''}
   <details class="code"${dare ? ' hidden' : ''}><summary>Playing with a class?</summary><label for="code">Class code (optional)<input id="code" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false"></label><small>Pick any word. Everyone who types the same one gets the same three surprises.</small></details></form>
   <small>Takes 10 to 15 minutes. You don’t need an account or a code. The game records your choices so it can be improved, but not your name, email or class code.</small><p class="links"><a href="${GUIDE}">Facilitator guide</a>${maker ? `<button id="who" class="textlink" type="button">${esc(CREATOR.title)}</button>` : ''}</p></div></section></div>`;
-  $('#f').onsubmit = e => { e.preventDefault(); g = newGame(dare ? '' : $('#code').value); if (dare) { g.seed = dare.seed; g.luck = dice(g.seed ^ 77)(); g.friend = { events: dare.events, end: dare.end }; } picks = []; phase = 'meet'; R = null; last = null; Counter.begin(record('Started'), !!dare); noDare(); go(); };
+  $('#f').onsubmit = e => { e.preventDefault(); g = newGame(dare ? '' : $('#code').value); if (dare) { g.seed = dare.seed; g.luck = dice(g.seed ^ 77)(); g.friend = { events: dare.events, end: dare.end }; } picks = []; phase = 'who'; R = null; last = null; Counter.begin(record('Started'), !!dare); noDare(); go(); };
   if (paused) $('#back').onclick = () => { load(paused); noDare(); go(); };
   if (maker) $('#who').onclick = showMaker;
+  if (!window.PICS) for (const h of HEROES) if (has('person-' + h.id)) new Image().src = src('person-' + h.id); // ready for the next screen
   const h = $('.honk'); if (h) h.onclick = () => { honk(); const i = $('.poster>img') || h; i.classList.remove('on'); void i.offsetWidth; i.classList.add('on'); };
 }
 function honk() {
   try { const A = window.AudioContext || window.webkitAudioContext, c = honk.c = honk.c || new A(), t = c.currentTime, v = c.createGain(), f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 2; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.35, t + .03); v.gain.setValueAtTime(.35, t + .2); v.gain.linearRampToValueAtTime(0, t + .34);
     for (const m of [1, 1.51]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(290 * m, t); o.frequency.linearRampToValueAtTime(370 * m, t + .08); o.frequency.linearRampToValueAtTime(250 * m, t + .34); o.connect(f); o.start(t); o.stop(t + .36); } f.connect(v); v.connect(c.destination); } catch {}
 }
-function meet() {
+/* choose who you are: one tap, and it can be changed on the next page */
+function who() {
   top_.hidden = true;
-  app.innerHTML = `<div class="wide meet"><h1 tabindex="-1">Welcome to Larkwell, Product Manager</h1>
+  app.innerHTML = `<div class="wide who"><h1 tabindex="-1">Who are you?</h1><p>Pick a Product Manager. You’ll play as them to the end.</p>
+  <ul class="heroes">${HEROES.map(h => `<li><button type="button" data-who="${h.id}"><span class="face">${face(h.id)}</span><span class="bio"><span><b>${h.name}</b> <em>${h.role}</em></span><span>${h.bio}</span></span><span class="traits"><span>${h.up}</span><span class="down">${h.down}</span></span></button></li>`).join('')}</ul></div>`;
+  app.querySelectorAll('[data-who]').forEach(b => b.onclick = () => { g.who = b.dataset.who; phase = 'meet'; go(); });
+}
+function meet() {
+  const me = hero(g);
+  top_.hidden = true;
+  app.innerHTML = `<div class="wide meet">${me ? `<div class="hello"><span class="face">${face(me.id)}</span><div><h1 tabindex="-1">Welcome to Larkwell, ${me.name}</h1><p>Product Manager <button id="swap" class="textlink" type="button">Pick someone else</button></p></div></div>` : '<h1 tabindex="-1">Welcome to Larkwell, Product Manager</h1>'}
   <p>Larkwell makes radios and alarm clocks. Last night our CEO, Margaux, went off script on stage and promised “our greenest product ever, in shops by the holidays!”</p>
   <p>She meant the Goose, our first phone. It honks when the battery is low, and nobody can turn that off. It’s your job to get it made.</p>
   <ul class="facts"><li><b>${daysLeft(g.w)} days to spare</b>One day late is late.</li><li><b>$${COST_TARGET - START.c} a phone to spend</b>It costs $${START.c} now. The target is $${COST_TARGET}.</li></ul>
-  ${quoteList([['farah', `I run the money. $${COST_TARGET} is the target. It’s our first phone, so I’ll forgive up to $${COST_LIMIT}, and not a dollar more.`]])}
+  ${quoteList([...(me ? [['margaux', me.greet]] : []), ['farah', `I run the money. $${COST_TARGET} is the target. It’s our first phone, so I’ll forgive up to $${COST_LIMIT}, and not a dollar more.`]])}
   <p>Eleven decisions, three surprises, then ten shoppers choose what to buy.</p>
   <div class="go"><button id="next" type="button">Make the first decision</button></div></div>`;
+  if (me) $('#swap').onclick = () => { phase = 'who'; go(); };
   $('#next').onclick = () => { phase = 'play'; Counter.reach(record('Started')); go(); };
 }
 /* the other phones, shown once the box is chosen and before any rival is mentioned */
 const shelf = () => `<h2>What it will sit next to in shops</h2><ul class="shelf">${[[goose(true, {}), 'The Goose', '$399', 'Honks'], [rival('pomme'), 'Pomme 19', '$999', '“Finally. Rounder.”'], [rival('tristella'), 'Tristella Nebula', '$849', 'Has everything. Twice.'], [rival('millet'), 'Millet 15 Lite', '$249', '“Same phone. Less money.”']].map(([p, n, c, l]) => `<li>${p}<b>${n}</b><span class="num">${c}</span><span>${l}</span></li>`).join('')}</ul>`;
+const known = x => { const say = hero(g) && hero(g).says[x.id]; return say ? x.quotes.map(q => q[0] === say[0] ? say : q) : x.quotes; };
 function play() {
   const s = current(g);
   if (!s) { phase = 'results'; save(); return results(); }
@@ -164,7 +176,7 @@ function play() {
   const note = !ev && x.note && x.note(g), n = x.options.length;
   app.innerHTML = `<div class="play ${ev ? 'event' : ''}"><div class="side"><div class="stage">${scene(ev ? 'scene-event' : x.scene, ev ? -1 : x.no - 1, g.pick)}</div><div class="panel dials-box"><h3>Your Goose so far</h3>${dialList(measures(g))}</div></div>
   <div class="ask">${ev ? `<span class="flash">Surprise ${s.slot} of 3</span>` : `<p class="team"><b>${STAGES[x.stage]}</b> Usually decided by ${x.team}</p>`}<h1 tabindex="-1">${val(x.title, g)}</h1><p>${val(x.text, g)}</p>${ev ? `<p class="note">${val(hard ? x.hardText : x.softText, g)}</p>` : note ? `<p class="note">${note}</p>` : ''}
-  ${quoteList(x.quotes, x.id)}
+  ${quoteList(known(x), x.id)}
   <form id="f" class="options ${x.stickers ? 'stickers' : n === 3 ? 'trio' : 'even'}"><fieldset><legend>${ev ? 'How do you respond?' : x.stickers ? 'Pick one sticker' : 'What’s your call?'}</legend>${x.options.map(o => `<label class="opt"><input type="radio" name="o" id="o-${o.id}" value="${o.id}"><strong>${o.name}</strong>${o.plain ? ` <span class="plain" style="display:block">${o.plain}</span>` : ''}${o.up ? `<ul><li>${val(o.up, g)}</li><li class="down">${val(o.down, g)}</li></ul>` : ''}</label>`).join('')}</fieldset>
   <div class="go"><button id="lock" type="button">See the choices</button></div></form></div></div>`;
   const lock = $('#lock'), box = $('fieldset');
@@ -206,7 +218,7 @@ function outcome() {
   const moves = dialList(last.now, last.before, last.changes);
   const real = done.kind === 'event' ? realNote(g.events[done.slot - 1]) : '';
   app.innerHTML = `<div class="play outcome ${ev ? 'event' : ''}"><div class="side"><div class="stage">${scene(ev ? 'scene-event' : x.id === 'build' ? 'your-goose' : x.scene, ev ? -1 : x.no - 1, g.pick)}</div>${nothing ? '' : `<div class="panel dials-box"><h3>What moved</h3>${moves}</div>`}</div>
-  <div class="ask"><h1 tabindex="-1">${last.name}</h1><p class="after">${last.after}</p>${real ? '<button id="toreal" type="button">This really happened</button>' : ''}${last.say && !(farah && last.say[0] === 'farah') ? quoteList([last.say], '', MOOD[last.id]) : ''}${farah ? quoteList([farah], '', 'worried') : ''}${g.step === 1 ? '<p class="note">These seven dials move after every decision. Each choice helps something and hurts something, and some effects only show up later. There’s no score.</p>' : ''}${nothing ? '' : `<div class="panel moves"><h2>What moved</h2>${moves}${receipt(last.costs)}</div>`}${real}${!ev && x.id === 'pack' ? shelf() : ''}
+  <div class="ask"><h1 tabindex="-1">${last.name}</h1><p class="after">${last.after}</p>${last.mine ? `<div class="mine"><span class="face">${face(g.who)}</span><p><b>Because you’re ${hero(g).name},</b> ${last.mine}</p></div>` : ''}${real ? '<button id="toreal" type="button">This really happened</button>' : ''}${last.say && !(farah && last.say[0] === 'farah') ? quoteList([last.say], '', MOOD[last.id]) : ''}${farah ? quoteList([farah], '', 'worried') : ''}${g.step === 1 ? '<p class="note">These seven dials move after every decision. Each choice helps something and hurts something, and some effects only show up later. There’s no score.</p>' : ''}${nothing ? '' : `<div class="panel moves"><h2>What moved</h2>${moves}${receipt(last.costs)}</div>`}${real}${!ev && x.id === 'pack' ? shelf() : ''}
   <div class="go"><button id="next" type="button">${!next ? 'Put the Goose on sale' : 'Next'}</button></div></div></div>`;
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('[data-to]').forEach(i => i.style.left = i.dataset.to + '%')));
   if (real) $('#toreal').onclick = () => $('.real').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
@@ -215,8 +227,8 @@ function outcome() {
 let R = null;
 const noBreak = t => t.replace(/USB-C/g, '<span style="white-space:nowrap">USB-C</span>');
 function endCard(e) {
-  const p = 'end-' + e.id, late = caught(g), added = cents(R.m.cost - START.c);
-  return `<section class="ending ${has(p) ? '' : 'plain'}">${has(p) ? pic(p, 1200, 900, SCENE_TEXT[p] || '') : ''}<div class="said"><p class="level">${e.level}</p><h1 tabindex="-1">${e.name}</h1><p>${e.text}</p>${e.causes.length ? `<div class="why"><b>What tipped it</b>${e.causes.map(w => `<span class="${w.good ? '' : 'bad'}">${w.why}</span>`).join('')}</div>` : ''}${g.friend ? `<p><b>${g.friend.end === e.id ? `You and your friend both got “${e.name}”.` : `Your friend got “${endName(g.friend.end)}”. You got “${e.name}”.`}</b></p>` : ''}<div class="row share"><button id="share" type="button">Share my ending</button><button id="dare" class="quiet" type="button">Challenge a friend</button></div><div id="sharebox" class="sharebox" hidden><label for="sharetext"></label><textarea id="sharetext" rows="4" readonly></textarea><div class="row"><button id="sharecopy" type="button">Copy</button><a id="sharepic" class="button quiet" download="my-goose-ending.jpg" hidden>Save the picture</a></div></div></div><div class="story"><h2>How it happened</h2><p>${e.story}</p><p class="fine">The amounts show how much each choice added to or took off the cost of one phone.</p><ol class="recap">${e.recap.map(r => `<li><div><h3>${r.stage}</h3><p class="does">${r.does}</p></div><div>${r.did.map((t, i) => `<p><span>${noBreak(t)}</span> ${costTag(r.ids[i])}</p>`).join('')}${r.hit.map((t, i) => `<p class="hit"><span><b>Surprise</b> ${noBreak(t)}</span> ${costTag(r.hitIds[i])}</p>`).join('')}</div></li>`).join('')}${late.length ? `<li><div><h3>Catching up</h3><p class="does">When the schedule slips, everyone looks for days to win back. Most of them cost something.</p></div><div>${late.map(c => `<p><span>${c.text}</span> ${costTag(c.id)}</p>`).join('')}</div></li>` : ''}<li class="sum"><div><h3>Cost of one Goose</h3></div><div><p><span>It started at ${usd(START.c)}. Everything above ${added < 0 ? 'took off' : 'added'} ${usd(added)}.</span> <b class="tag">${usd(R.m.cost)}</b></p></div></li></ol><button id="tofb" class="quiet" type="button">Tell us what you think</button></div></section>`;
+  const me = hero(g), p = 'end-' + e.id, late = caught(g), added = cents(R.m.cost - START.c);
+  return `<section class="ending ${has(p) ? '' : 'plain'}">${has(p) ? pic(p, 1200, 900, SCENE_TEXT[p] || '') : ''}<div class="said"><p class="level">${e.level}</p><h1 tabindex="-1">${e.name}</h1><p>${e.text}</p>${me ? `<div class="mine end"><span class="face">${face(me.id, { good: 'happy', bad: 'worried' }[MOOD_OF[e.id]])}</span><p><b>And you, ${me.name}?</b> ${me.after[MOOD_OF[e.id]]}</p></div>` : ''}${e.causes.length ? `<div class="why"><b>What tipped it</b>${e.causes.map(w => `<span class="${w.good ? '' : 'bad'}">${w.why}</span>`).join('')}</div>` : ''}${g.friend ? `<p><b>${g.friend.end === e.id ? `You and your friend both got “${e.name}”.` : `Your friend got “${endName(g.friend.end)}”. You got “${e.name}”.`}</b></p>` : ''}<div class="row share"><button id="share" type="button">Share my ending</button><button id="dare" class="quiet" type="button">Challenge a friend</button></div><div id="sharebox" class="sharebox" hidden><label for="sharetext"></label><textarea id="sharetext" rows="4" readonly></textarea><div class="row"><button id="sharecopy" type="button">Copy</button><a id="sharepic" class="button quiet" download="my-goose-ending.jpg" hidden>Save the picture</a></div></div></div><div class="story"><h2>How it happened</h2><p>${e.story}</p><p class="fine">The amounts show how much each choice added to or took off the cost of one phone.</p><ol class="recap">${me ? `<li><div><h3>You, ${me.full}</h3><p class="does">${me.role}. ${me.bio}</p></div><div>${[me.gift, me.slip].map(([fx, t]) => `<p><span>${t[0].toUpperCase() + t.slice(1)}</span> ${tag(fx.reduce((n, f) => n + (f[0] === 'c' ? f[1] : 0), 0))}</p>`).join('')}</div></li>` : ''}${e.recap.map(r => `<li><div><h3>${r.stage}</h3><p class="does">${r.does}</p></div><div>${r.did.map((t, i) => `<p><span>${noBreak(t)}</span> ${costTag(r.ids[i])}</p>`).join('')}${r.hit.map((t, i) => `<p class="hit"><span><b>Surprise</b> ${noBreak(t)}</span> ${costTag(r.hitIds[i])}</p>`).join('')}</div></li>`).join('')}${late.length ? `<li><div><h3>Catching up</h3><p class="does">When the schedule slips, everyone looks for days to win back. Most of them cost something.</p></div><div>${late.map(c => `<p><span>${c.text}</span> ${costTag(c.id)}</p>`).join('')}</div></li>` : ''}<li class="sum"><div><h3>Cost of one Goose</h3></div><div><p><span>It started at ${usd(START.c)}. Everything above ${added < 0 ? 'took off' : 'added'} ${usd(added)}.</span> <b class="tag">${usd(R.m.cost)}</b></p></div></li></ol><button id="tofb" class="quiet" type="button">Tell us what you think</button></div></section>`;
 }
 function results() {
   top_.hidden = true;
@@ -225,8 +237,8 @@ function results() {
   const m = R.m, p = g.pick, late = daysLeft(m.w) < 0, tot = m.making + m.moving + m.using, pc = n => Math.round(n / tot * 100), silent = p.loud === 'silent';
   const wanted = R.shoppers.filter(s => s.took === 'none').length;
   const parts = [['Making it', m.making, '#f58220'], ['Charging it', m.using, '#ffcb2e'], ['Moving it', m.moving, '#2f8dcb']];
-  const kind = id => DECISIONS.some(d => d.id === id) ? 'd' : EVENTS.some(e => e.id === id) ? 'e' : 'c', spent = k => signed(bill(g).filter(x => kind(x.id) === k).reduce((n, x) => n + x.n, 0));
-  const money = moneyLeft(m.cost), sums = [['The phone before your choices', usd(START.c)], ['Your decisions', spent('d')], ['Surprises', spent('e')], ...(p.catch1 || p.catch2 ? [['Catching up', spent('c')]] : []), ['Cost of one Goose', usd(m.cost)], [`Farah’s $${COST_TARGET} target`, money ? `${usd(money)} ${money > 0 ? 'under' : 'over'}` : 'Right on it']];
+  const kind = id => DECISIONS.some(d => d.id === id) ? 'd' : EVENTS.some(e => e.id === id) ? 'e' : id === 'you' ? 'y' : 'c', spent = k => signed(bill(g).filter(x => kind(x.id) === k).reduce((n, x) => n + x.n, 0));
+  const money = moneyLeft(m.cost), sums = [['The phone before your choices', usd(START.c)], ...(g.who ? [['Who you are', spent('y')]] : []), ['Your decisions', spent('d')], ['Surprises', spent('e')], ...(p.catch1 || p.catch2 ? [['Catching up', spent('c')]] : []), ['Cost of one Goose', usd(m.cost)], [`Farah’s $${COST_TARGET} target`, money ? `${usd(money)} ${money > 0 ? 'under' : 'over'}` : 'Right on it']];
   const talk = [
     R.verdict.key === 'proven' ? 'Your claim held up. What would a shopper need to see on the box to believe it?' : `Your sticker was judged “${VERDICT[R.verdict.key].toLowerCase()}”. Find a green claim on something in the room. Which verdict would you give it, and what would you ask the company?`,
     'Some shoppers would rather keep the phone they already have. Is that a failure for Larkwell, or the greenest result of all?',
@@ -246,10 +258,10 @@ function results() {
   <section class="panel"><h2>Where the money went</h2><ul class="sums">${sums.map(([n, v]) => `<li><span>${n}</span><b>${v}</b></li>`).join('')}</ul><details><summary>See every cost</summary>${billTable()}</details></section>
   <section class="panel"><h2>Where the emissions came from</h2><div class="stack" aria-hidden="true">${parts.map(([, n, c]) => `<i style="width:${n / tot * 100}%;background:${c}"></i>`).join('')}</div><ul class="keys">${parts.map(([n, v, c]) => `<li><i style="background:${c}"></i>${n} ${pc(v)}%</li>`).join('')}</ul><p>Your Goose stays in use for about ${m.years.toFixed(1)} years. That works out at ${Math.round(m.perYear)} kg of emissions for each year someone uses it. An ordinary phone in this game is ${TYPICAL} kg. Most of it comes from making the phone, so keeping one longer makes a big difference. In one real phone study, using it for five years instead of three cut the emissions for each year by 28%.</p></section>
   <section class="talk"><h2>Talk about it</h2><ol>${talk.map(t => `<li>${t}</li>`).join('')}</ol></section>
-  <div class="row"><button id="re" type="button">Play again</button><button id="copy" class="quiet" type="button">Copy my results</button></div>
+  <div class="row"><button id="re" type="button">${g.who ? 'Play again as someone else' : 'Play again'}</button><button id="copy" class="quiet" type="button">Copy my results</button></div>
   ${g.coded ? `<p>Your class code was “${esc(g.code)}”.</p>` : ''}
   ${maker ? `<section class="makernote"><h2>${esc(CREATOR.title)}</h2>${makerNote()}</section>` : ''}
-  <details><summary>What this game records</summary><p style="margin-top:8px;max-width:64ch">When you play, the game sends your choices, your ending, how long you took, how far you got, whether you’re on a phone, tablet or computer, whether you came from a friend’s challenge, whether you tapped a share button, and anything you write in the feedback box. They go to a private Google Sheet, which helps improve the game. It never sends your name, your email or your class code.</p></details>
+  <details><summary>What this game records</summary><p style="margin-top:8px;max-width:64ch">When you play, the game sends the character you picked, your choices, your ending, how long you took, how far you got, whether you’re on a phone, tablet or computer, whether you came from a friend’s challenge, whether you tapped a share button, and anything you write in the feedback box. They go to a private Google Sheet, which helps improve the game. It never sends your name, your email or your class code.</p></details>
   <details><summary>What’s real and what’s made up</summary><p style="margin-top:8px;max-width:64ch">Larkwell, the other phones, the manufacturers, the people, and every cost, date and score are invented. The kilograms are rough game numbers, shaped to match the pattern in real phone studies. The “This really happened” notes are true, and each one links to where it was reported. These facts are real too:</p><ul>${SOURCES.map(([a, b, u]) => `<li>${a}: <a href="${u}" target="_blank" rel="noopener">${b}</a></li>`).join('')}</ul></details></div>`;
   $('#re').onclick = restart;
   sharing();
@@ -298,14 +310,14 @@ function sharing() {
 }
 const withCost = (t, id) => `${t} (${signed(costOf(g, id))})`;
 function summary() {
-  return ['The Goose: my results' + (g.coded ? ` (class code ${g.code})` : ''), `My ending: ${R.ending.name} (${R.ending.level.toLowerCase()})`, '', R.ending.story, '', ...R.ending.recap.map(r => `${r.stage}: ${[...r.did.map((t, i) => withCost(t, r.ids[i])), ...r.hit.map((t, i) => withCost(t, r.hitIds[i]))].join(' ')}`), ...caught(g).map(c => `Catching up: ${withCost(c.text, c.id)}`), '', ...R.rows.map(r => `${r.name}: ${r.word}`), '', `${R.sold} of 10 shoppers bought a Goose at $${R.m.price}`, `Sticker verdict: ${VERDICT[R.verdict.key]}`].join('\n');
+  return ['The Goose: my results' + (g.coded ? ` (class code ${g.code})` : ''), ...(g.who ? [`I played as ${hero(g).full}`] : []), `My ending: ${R.ending.name} (${R.ending.level.toLowerCase()})`, '', R.ending.story, '', ...R.ending.recap.map(r => `${r.stage}: ${[...r.did.map((t, i) => withCost(t, r.ids[i])), ...r.hit.map((t, i) => withCost(t, r.hitIds[i]))].join(' ')}`), ...caught(g).map(c => `Catching up: ${withCost(c.text, c.id)}`), '', ...R.rows.map(r => `${r.name}: ${r.word}`), '', `${R.sold} of 10 shoppers bought a Goose at $${R.m.price}`, `Sticker verdict: ${VERDICT[R.verdict.key]}`].join('\n');
 }
 
 /* what gets counted for each play. Words, not codes, so the sheet can be read as it is. */
 function record(status) {
-  const out = { status, classCode: g.coded ? 'Yes' : 'No', reached: '', choices: {} };
+  const out = { status, who: g.who && hero(g).name, classCode: g.coded ? 'Yes' : 'No', reached: '', choices: {} };
   const step = ORDER[Math.min(g.step, ORDER.length - 1)];
-  out.reached = status === 'Finished' ? 'The end' : phase === 'meet' ? 'Welcome page' : step.d ? `Decision ${step.d.no}: ${step.d.short}` : step.kind === 'event' ? `Surprise ${step.slot}` : 'Catching up';
+  out.reached = status === 'Finished' ? 'The end' : phase === 'who' ? 'Choosing a character' : phase === 'meet' ? 'Welcome page' : step.d ? `Decision ${step.d.no}: ${step.d.short}` : step.kind === 'event' ? `Surprise ${step.slot}` : 'Catching up';
   for (const d of DECISIONS) if (g.pick[d.id]) out.choices[d.short] = d.options.find(o => o.id === g.pick[d.id]).name;
   g.events.forEach((id, i) => { const e = EVENTS.find(e => e.id === id), o = e.options.find(o => o.id === g.pick['event' + (i + 1)]); if (o) out.choices['Surprise ' + (i + 1)] = `${e.title}: ${o.name}`; });
   for (const n of [1, 2]) if (g.pick['catch' + n]) out.choices['Catching up ' + n] = g.pick['catch' + n] === 'none' ? 'Launched late' : g.pick['catch' + n].split('+').map(id => RESCUES.find(r => r.id === id).won).join(', ');
@@ -328,7 +340,7 @@ app.addEventListener('click', e => {
 /* ---------- go ---------- */
 function go(first) {
   Counter.tick();
-  ({ title, meet, play, outcome, results })[phase]();
+  ({ title, who, meet, play, outcome, results })[phase]();
   if (first === true) return;
   save(); scrollTo(0, 0); $('h1').focus({ preventScroll: true });
 }

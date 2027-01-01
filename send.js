@@ -1,7 +1,7 @@
 /* COUNTING PLAYS AND COLLECTING FEEDBACK. No names, emails or class codes are ever sent.
    Paste the address of the Google Sheet collector between the quotes. With no address, nothing is sent. */
 const COLLECT_URL = 'https://script.google.com/macros/s/AKfycbzeW0GijLCvrmGjP7fq2THuNlZEK1yAqPV4suxmPT50oTIRwsNVI0RI3CB4B4Ncw4YglQ/exec';
-const VERSION = '0.2.8';
+const VERSION = '0.3.0';
 
 const Counter = (() => {
   const RUN = 'larkwell-goose-run', offline = !!window.PICS;
@@ -13,7 +13,7 @@ const Counter = (() => {
   const keep = () => { try { localStorage.setItem(RUN, JSON.stringify(run)); } catch {} };
   // a new random number for every play, so two plays can't be linked to one person
   const fresh = () => { run = { id: [...crypto.getRandomValues(new Uint32Array(3))].map(n => n.toString(36)).join(''), ms: 0, at: Date.now(), sent: '' }; keep(); };
-  const body = more => JSON.stringify({ id: run.id, version: VERSION, copy: offline ? 'Offline copy' : run.friend ? 'Challenge link' : 'Website', screen: innerWidth < 600 ? 'Phone' : innerWidth < 1000 ? 'Tablet' : 'Computer', minutes: Math.round(run.ms / 6000) / 10, ...more, ...(run.taps && more.status === 'Finished' ? { reached: 'The end, tapped ' + run.taps.join(' and ') } : {}) });
+  const body = more => JSON.stringify({ id: run.id, version: VERSION, screen: innerWidth < 600 ? 'Phone' : innerWidth < 1000 ? 'Tablet' : 'Computer', minutes: Math.round(run.ms / 6000) / 10, ...more, copy: (offline ? 'Offline copy' : run.friend ? 'Challenge link' : 'Website') + (more.who ? ', played as ' + more.who : ''), ...(run.taps && more.status === 'Finished' ? { reached: 'The end, tapped ' + run.taps.join(' and ') } : {}) });
   // resolves to true only when the sheet says it has the record
   const post = async more => {
     if (!url) return false;
