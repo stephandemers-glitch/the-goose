@@ -23,7 +23,7 @@ const CAST = {
   arjun:    { name: 'Arjun', role: 'Sustainability' },
   linh:     { name: 'Linh', role: 'Fernlight' },
   darnell:  { name: 'Darnell', role: 'Store buyer' },
-  mateo:    { name: 'Mateo, 14', role: 'Customer' },
+  mateo:    { name: 'Mateo, 14', role: 'Margaux’s nephew' },
   efua:     { name: 'Efua', role: 'Recycling center' },
   rick:     { name: 'Rick', role: 'Bargainworks' },
   weiming:  { name: 'Wei Ming', role: 'Grandmark' }
@@ -124,7 +124,7 @@ const DECISIONS = [
 { id: 'build', no: 1, stage: 0, team: 'product design and engineering', scene: 'scene-1-product', short: 'How it is put together',
   title: 'How is the Goose put together?',
   text: 'Someone will drop this phone. Someone will need a new battery. How it closes decides what happens next.',
-  quotes: [['meilin', 'A goose does not have a battery door.'], ['ines', 'Glue is just a decision not to come back.'], ['mateo', 'Does it really survive a toilet? Asking for me.']],
+  quotes: [['meilin', 'A goose does not have a battery door.'], ['ines', 'Glue is just a decision not to come back.'], ['mateo', 'Aunt Margaux, would it survive a toilet? Asking for me.']],
   options: [
   { id: 'sealed', name: 'Sealed', plain: 'Glued shut', up: 'Best at keeping water out, thinnest and quickest to build', down: 'A new battery takes heat, special tools and patience',
     fx: g => [['f', 3, 'survives a drop in the toilet'], ['l', 3.5, 'slim, with nothing showing'], ['t', -1.5, 'glued shut, so parts are hard to save']],
@@ -323,7 +323,7 @@ const DECISIONS = [
     after: 'The shredder does not ask whether a phone still works. Efua does.', say: ['efua', 'This one was fine. It honked at me on the way in.'] },
   { id: 'second', name: 'Sell them as “Second Flight”', plain: 'Checked, with a warranty', up: 'A cheaper Goose for more people, and phones stay in use', down: 'Some buyers skip the new one. Needs staff, testing and parts',
     fx: g => [['c', (sealed(g) ? 5 : 2.5) - (g.pick.repair === 'larkwell' ? 1 : 0), 'staff and testing for Second Flight'], ['y', sealed(g) ? .7 : 1.3, 'a second owner'], ['t', sealed(g) ? .8 : 1.6, 'returns sold again'], ['r', .3, 'a warranty on second-hand phones'], ...(sealed(g) ? [['echo', 'build', 'made each Second Flight phone expensive to restore']] : []), ...(g.pick.repair === 'larkwell' ? [['echo', 'repair', 'gave Second Flight a trained team from day one']] : [])],
-    after: g => sealed(g) ? 'Second Flight takes off, slowly. Each phone spends an hour under a heat gun first.' : 'Second Flight takes off. The first batch sells out to people who say they always wanted one but had rent.', say: ['mateo', 'Mine has a scratch shaped like Portugal. I love it.'] },
+    after: g => sealed(g) ? 'Second Flight takes off, slowly. Each phone spends an hour under a heat gun first.' : 'Second Flight takes off. The first batch sells out to people who say they always wanted one but had rent.', say: ['mateo', 'My friend’s has a scratch shaped like Portugal. Now I want a scratch.'] },
   { id: 'reseller', name: 'Sell in bulk to a reseller', plain: 'A truck, then a check', up: 'Quick money, little effort', down: 'You lose track of where they go, and how they’re finally thrown away',
     fx: g => [['c', -2, 'money from the reseller'], ['y', .4, 'some phones used again'], ['t', -.6, 'returns sold to who knows where'], ['p', -.4, 'no idea who takes them apart, or how'], ['r', -.3, 'returns nobody can trace']],
     after: 'A truck collects the returns and a check arrives. Nobody at Larkwell knows where the truck is going.', say: ['efua', 'You could follow the truck. Nobody ever follows the truck.'] }
@@ -622,7 +622,7 @@ const SMALL_FACTORY_LIMIT = 4;
 
 /* TEN SHOPPERS. Each looks at the finished phone (v) and either buys the Goose or says why not. */
 const SHOPPERS = [
-{ name: 'Mateo', want: 'Tough, cheap, soon', buy: v => v.waterproof && v.price <= 429 && v.w >= -1, yes: 'It survives a toilet. That’s all I needed to hear.', no: v => ['millet', !v.waterproof ? 'Can’t survive a toilet. I know myself.' : v.w < -1 ? 'It wasn’t out in time and I had birthday money.' : 'I saved since March and it’s still too much.'] },
+{ name: 'Mateo', want: 'Tough, cheap, soon', buy: v => v.waterproof && v.price <= 429 && v.w >= -1, yes: 'It survives a toilet. That’s all I needed to hear.', no: v => ['millet', !v.waterproof ? 'Can’t survive a toilet. I know myself.' : v.w < -1 ? 'It wasn’t out in time. Don’t tell Aunt Margaux.' : 'I saved since March and it’s still too much.'] },
 { name: 'Priya', want: 'The best camera', buy: v => v.f >= 9 && v.price <= 419, yes: 'Good enough camera, and a lot less than the others.', no: () => ['tristella', 'I take photos for a living. More cameras, please.'] },
 { name: 'Walt', want: 'Someone to help him set it up', buy: v => !v.flag.nogran && (v.pick.network === 'stores' || v.pick.box === 'include' || v.flag.granhelp), yes: v => ({ gaggle: 'It fits the cable from my old radio. And I got it going the same day.', adapter: 'There’s a little foot in the box for my old cable. I got it going the same day.' }[v.pick.cable] || 'New cable. I grumbled. Then I got it going the same day.'), no: () => ['pomme', 'I’ve had Larkwells all my life. But the Pomme shop had someone who’d sit with me.'] },
 { name: 'Thuy', want: 'The lowest price', buy: v => v.price <= 379, yes: 'It’s on sale, and it honks. Done.', no: () => ['millet', 'Same phone, less money. Mostly the same. Mostly.'] },

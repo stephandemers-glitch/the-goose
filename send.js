@@ -1,7 +1,7 @@
 /* COUNTING PLAYS AND COLLECTING FEEDBACK. No names, emails or class codes are ever sent.
    Paste the address of the Google Sheet collector between the quotes. With no address, nothing is sent. */
 const COLLECT_URL = 'https://script.google.com/macros/s/AKfycbzeW0GijLCvrmGjP7fq2THuNlZEK1yAqPV4suxmPT50oTIRwsNVI0RI3CB4B4Ncw4YglQ/exec';
-const VERSION = '0.3.0';
+const VERSION = '0.3.1';
 
 const Counter = (() => {
   const RUN = 'larkwell-goose-run', offline = !!window.PICS;
